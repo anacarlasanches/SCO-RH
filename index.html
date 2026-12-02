@@ -266,6 +266,55 @@ body.perfil-assistente #page-rh table td:nth-child(n+5),
 body.perfil-assistente #page-rh tr.rh-total{display:none!important;}
 .perfil-badge{display:none;}
 body.perfil-assistente .perfil-badge{display:inline-block;background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;margin-left:8px;}
+
+/* ===== PROGRESSÃO SALARIAL ===== */
+.pg-filtros{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:-8px 0 14px;font-size:13px;color:#555;}
+.pg-chk{display:inline-flex;align-items:center;gap:6px;cursor:pointer;}
+.pg-ref{color:#999;font-size:12px;}
+.pg-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.pg-grid2 .card{margin-bottom:0;min-width:0;}
+.pg-grid2{margin-bottom:16px;}
+@media (max-width:900px){.pg-grid2{grid-template-columns:minmax(0,1fr);}}
+.pg-sub{font-size:12px;color:#888;margin:-8px 0 10px;}
+.pg-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#666;margin-bottom:8px;}
+.pg-legend span{display:inline-flex;align-items:center;gap:6px;}
+.pg-sw{width:11px;height:11px;border-radius:3px;display:inline-block;}
+.pg-sw.pg-round{border-radius:50%;}
+svg.pg-ch{display:block;width:100%;height:auto;overflow:visible;}
+.pg-hbars{display:grid;gap:2px;max-height:620px;overflow:auto;}
+.pg-hb{display:grid;grid-template-columns:minmax(100px,190px) minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:12px;padding:3px 4px;border-radius:6px;background:none;border:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;width:100%;}
+.pg-hb:hover{background:var(--sco-azul-light);}
+.pg-hb .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pg-hb .tr{height:13px;position:relative;}
+.pg-hb .f{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;min-width:2px;background:#3b5bb5;}
+.pg-hb .f.top{background:var(--sco-laranja);}
+.pg-hb .vv{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--sco-azul);}
+.pg-trail{display:grid;gap:7px;}
+.pg-tr-row{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:12px;}
+.pg-tr-row .p{display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
+.pg-pill{padding:2px 8px;border-radius:6px;background:var(--sco-azul-light);}
+.pg-pill.to{background:var(--sco-laranja-light);font-weight:700;}
+.pg-arr{color:#aaa;}
+.pg-tr-row .q{text-align:right;font-weight:700;font-size:15px;color:var(--sco-azul);}
+.pg-sel-row{margin-bottom:14px;}
+.pg-sel-row select{padding:8px 10px;border:1px solid #d5daea;border-radius:8px;font-size:13px;min-width:280px;max-width:100%;}
+.pg-dh h2{font-size:19px;color:var(--sco-azul);margin:0 0 2px;}
+.pg-dh .meta{color:#888;font-size:12px;}
+.pg-path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin:12px 0;}
+.pg-path .step{padding:3px 9px;border-radius:6px;background:#f6f7fb;border:1px solid #e2e6f0;}
+.pg-path .step.now{background:var(--sco-laranja-light);border-color:var(--sco-laranja);font-weight:700;}
+.pg-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px;}
+.pg-fact .l{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.4px;font-weight:700;}
+.pg-fact .v{font-size:16px;font-weight:700;color:var(--sco-azul);font-variant-numeric:tabular-nums;}
+.pg-tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--sco-azul-light);color:var(--sco-azul);font-weight:600;}
+.pg-tag.p{background:var(--sco-laranja-light);color:#b83200;}
+.pg-obs{font-size:11px;color:#888;margin-top:2px;}
+.pg-empty{padding:14px;border:1px dashed #d5daea;border-radius:10px;color:#888;font-size:13px;}
+.pg-tip{position:fixed;pointer-events:none;background:#fff;border:1px solid #e2e6f0;box-shadow:0 8px 22px rgba(10,20,40,.18);border-radius:8px;padding:8px 10px;font-size:12px;max-width:280px;z-index:2000;}
+.pg-tip b{display:block;color:var(--sco-azul);}
+.pg-imp-tbl select{padding:5px 8px;border:1px solid #d5daea;border-radius:6px;font-size:12px;max-width:260px;}
+.pg-ok{color:#16a34a;font-weight:700;}
+.pg-warn{color:#d97706;font-weight:700;}
 </style>
 </head>
 <body>
@@ -288,6 +337,7 @@ body.perfil-assistente .perfil-badge{display:inline-block;background:#fff7ed;col
       <div class="sidebar-item" onclick="sidebarGoTo('rh', this)" data-page="rh"><span class="s-icon">📈</span><span class="s-label">RH</span></div>
       <div class="sidebar-item" onclick="sidebarGoTo('alertas', this)" data-page="alertas"><span class="s-icon">🔔</span><span class="s-label">Alertas</span></div>
       <div class="so-admin sidebar-item" onclick="sidebarGoTo('historico', this)" data-page="historico"><span class="s-icon">📜</span><span class="s-label">Histórico</span></div>
+      <div class="so-admin sidebar-item" onclick="sidebarGoTo('progressao', this)" data-page="progressao"><span class="s-icon">📈</span><span class="s-label">Progressão Salarial</span></div>
       <div class="sidebar-item" onclick="sidebarGoTo('perfil-equipe', this)" data-page="perfil-equipe"><span class="s-icon">👥</span><span class="s-label">Perfil da Equipe</span></div>
       <div class="so-admin sidebar-item" onclick="sidebarGoTo('relatorios', this)" data-page="relatorios"><span class="s-icon">📊</span><span class="s-label">Relatórios</span></div>
       <div class="sidebar-item" onclick="sidebarGoTo('avaliacoes', this)" data-page="avaliacoes"><span class="s-icon">🌱</span><span class="s-label">Desenvolvimento</span></div>
@@ -1039,6 +1089,11 @@ body.perfil-assistente .perfil-badge{display:inline-block;background:#fff7ed;col
   <div class="page-title">📜 Histórico Salarial e de Cargos</div>
   <div class="page-sub">Registro de alterações de salário e cargo/função dos colaboradores</div>
 
+  <div class="card" id="pg-import-card" style="display:none;border-left:3px solid var(--sco-laranja);">
+    <div class="card-title"><span class="dot"></span>Importar histórico das fichas de registro (antes de 07/2026)</div>
+    <div id="pg-import-body"></div>
+  </div>
+
   <div class="card">
     <div class="card-title"><span class="dot"></span>Registrar nova alteração</div>
     <div class="form-grid">
@@ -1101,6 +1156,50 @@ body.perfil-assistente .perfil-badge{display:inline-block;background:#fff7ed;col
     <div class="empty" id="hist-empty">Nenhuma alteração registrada ainda.</div>
   </div>
 </div>
+
+
+<div id="page-progressao" class="page">
+  <div class="page-title">📈 Progressão Salarial</div>
+  <div class="page-sub">Promoções e alterações salariais dos colaboradores, a partir do Histórico Salarial</div>
+  <div class="pg-filtros">
+    <label class="pg-chk"><input type="checkbox" id="pg-incluir-deslig" onchange="renderProgressao()"/> Incluir desligados</label>
+    <span class="pg-ref" id="pg-ref"></span>
+  </div>
+  <div class="metrics-grid" id="pg-kpis"></div>
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Promoções e aumentos por trimestre</div>
+    <div class="pg-legend"><span><i class="pg-sw" style="background:var(--sco-laranja)"></i>Promoções</span><span><i class="pg-sw" style="background:#3b5bb5"></i>Aumentos e reajustes</span></div>
+    <div id="pg-c-tempo"></div>
+  </div>
+  <div class="pg-grid2">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Crescimento salarial desde a admissão</div>
+      <div class="pg-sub">Salário atual comparado ao de admissão. Os 3 maiores em laranja. Clique para ver a pessoa.</div>
+      <div class="pg-hbars" id="pg-c-cresc"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Salário na admissão × atual</div>
+      <div class="pg-legend"><span><i class="pg-sw pg-round" style="background:#a3aec2"></i>Admissão</span><span><i class="pg-sw pg-round" style="background:var(--sco-azul)"></i>Atual</span></div>
+      <div id="pg-c-dumb"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Trilhas de promoção mais frequentes</div>
+      <div class="pg-trail" id="pg-c-trail"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Tempo até a 1ª promoção (meses)</div>
+      <div class="pg-hbars" id="pg-c-first"></div>
+    </div>
+  </div>
+  <div class="card" id="pg-detalhe-card">
+    <div class="card-title"><span class="dot"></span>Progressão por colaborador</div>
+    <div class="pg-sel-row">
+      <select id="pg-func" onchange="pgSelecionar(this.value)"></select>
+    </div>
+    <div id="pg-detalhe"></div>
+  </div>
+</div>
+<div class="pg-tip" id="pg-tip" style="display:none"></div>
 
 <!-- Modal Relatório Férias -->
 <div id="modal-relatorio-ferias" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:999;align-items:center;justify-content:center;" onclick="if(event.target===this)fecharModalRelatorioFerias()">
@@ -1541,6 +1640,7 @@ function goTo(page,el){
   if(page==='alertas'){ renderAlertas(); Promise.all([_atualizarChecklistsDaNuvem(),_devCarregar()]).then(function(){ return _salvarAjustesAdmissao(funcionarios.filter(function(f){return f.ativo!==false;})); }).catch(function(){}).then(function(){ try{renderAlertas();}catch(e){} }); }
   if(page==='ferias-ctrl') renderFeriasCtrl();
   if(page==='vt-vr'){renderHistoricoVTVR();renderHistoricoCartoes();}
+  if(page==='progressao') renderProgressao();
   if(page==='historico'){
     const sel=document.getElementById('hist-func');
     if(sel){
@@ -1551,6 +1651,7 @@ function goTo(page,el){
     const dataEl=document.getElementById('hist-data');
     if(dataEl&&!dataEl.value) dataEl.value=new Date().toISOString().split('T')[0];
     renderHistorico();
+    try{pgRenderImportCard();}catch(e){console.warn(e);}
   }
 }
 
@@ -8006,7 +8107,7 @@ function _devAlertasHTML(){
 // Acesso total: só os e-mails abaixo. Qualquer outro login entra no perfil "assistente".
 var PERFIL_ACESSO_TOTAL=['sarah@seuclienteoculto.com.br','rh@seuclienteoculto.com.br','bruno@seuclienteoculto.com.br'];
 var _perfilAtual='assistente'; // começa restrito até confirmar o login
-var PAGINAS_BLOQUEADAS_ASSISTENTE=['dashboard','relatorio','lancamento','historico','relatorios','importacoes','planilha','importar-enc','configuracoes'];
+var PAGINAS_BLOQUEADAS_ASSISTENTE=['dashboard','relatorio','lancamento','historico','progressao','relatorios','importacoes','planilha','importar-enc','configuracoes'];
 // Ações de escrita bloqueadas para o assistente (abas "só ver" e funções só da coordenação)
 var ACOES_BLOQUEADAS_ASSISTENTE=[
   // Aba Funcionários: liberada por completo para o assistente (cadastrar, editar, ver salário, desligar, rescisão).
@@ -9870,5 +9971,300 @@ setTimeout(function(){
     </div><!-- /main-content-area -->
   </div><!-- /main-area -->
 </div><!-- /app-layout -->
+<script>
+// ===== PROGRESSÃO SALARIAL =====
+// Histórico anterior a 07/2026, levantado das fichas de registro (seção "Alterações de salário, cargo e/ou função").
+// Importado uma única vez pelo card da página Histórico; os ids fixos evitam duplicar se a importação for repetida.
+var PG_FICHAS = [{"id": "h_ficha_alana-lorrayne-dos-reis-silva_2025-01-01", "nomeFicha": "Alana Lorrayne Dos Reis Silva", "tipo": "Promoção de cargo", "data": "2025-01-01", "salarioAnt": "1550.00", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1837.50", "cargoNovo": "Assistente de Projetos I", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 1.837,50 | Cargo: Assistente de Projetos I", "anterior": ""}, {"id": "h_ficha_alana-lorrayne-dos-reis-silva_2025-08-01", "nomeFicha": "Alana Lorrayne Dos Reis Silva", "tipo": "Promoção de cargo", "data": "2025-08-01", "salarioAnt": "1837.50", "cargoAnt": "Assistente de Projetos I", "salarioNovo": "2047.50", "cargoNovo": "Assistente de Projetos III", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 2.047,50 | Cargo: Assistente de Projetos III", "anterior": ""}, {"id": "h_ficha_alana-lorrayne-dos-reis-silva_2026-05-01", "nomeFicha": "Alana Lorrayne Dos Reis Silva", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "2047.50", "cargoAnt": "Assistente de Projetos III", "salarioNovo": "2167.57", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 2.167,57", "anterior": ""}, {"id": "h_ficha_augusto-rocha-dordenoni_2024-11-01", "nomeFicha": "Augusto Rocha Dordenoni", "tipo": "Promoção de cargo", "data": "2024-11-01", "salarioAnt": "1550.00", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1750.00", "cargoNovo": "Assistente de Projetos I", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 1.750,00 | Cargo: Assistente de Projetos I", "anterior": ""}, {"id": "h_ficha_augusto-rocha-dordenoni_2025-01-01", "nomeFicha": "Augusto Rocha Dordenoni", "tipo": "Aumento salarial", "data": "2025-01-01", "salarioAnt": "1750.00", "cargoAnt": "Assistente de Projetos I", "salarioNovo": "1837.50", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 1.837,50", "anterior": ""}, {"id": "h_ficha_augusto-rocha-dordenoni_2026-05-01", "nomeFicha": "Augusto Rocha Dordenoni", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "1837.50", "cargoAnt": "Assistente de Projetos I", "salarioNovo": "1970.52", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 1.970,52", "anterior": ""}, {"id": "h_ficha_barbara-helena-dantas-pinto_2024-12-01", "nomeFicha": "Barbara Helena Dantas Pinto", "tipo": "Promoção de cargo", "data": "2024-12-01", "salarioAnt": "1550.00", "cargoAnt": "Auxiliar Administrativo", "salarioNovo": "1750.00", "cargoNovo": "Assistente Administrativo I", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 1.750,00 | Cargo: Assistente Administrativo I", "anterior": ""}, {"id": "h_ficha_barbara-helena-dantas-pinto_2025-01-01", "nomeFicha": "Barbara Helena Dantas Pinto", "tipo": "Aumento salarial", "data": "2025-01-01", "salarioAnt": "1750.00", "cargoAnt": "Assistente Administrativo I", "salarioNovo": "1837.50", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 1.837,50", "anterior": ""}, {"id": "h_ficha_barbara-helena-dantas-pinto_2025-06-01", "nomeFicha": "Barbara Helena Dantas Pinto", "tipo": "Promoção de cargo", "data": "2025-06-01", "salarioAnt": "1837.50", "cargoAnt": "Assistente Administrativo I", "salarioNovo": "2100.00", "cargoNovo": "Assistente Administrativo II", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 2.100,00 | Cargo: Assistente Administrativo II", "anterior": ""}, {"id": "h_ficha_barbara-helena-dantas-pinto_2025-10-07", "nomeFicha": "Barbara Helena Dantas Pinto", "tipo": "Promoção de cargo", "data": "2025-10-07", "salarioAnt": "2100.00", "cargoAnt": "Assistente Administrativo II", "salarioNovo": "2415.00", "cargoNovo": "Analista financeiro junior", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 2.415,00 | Cargo: Analista financeiro junior", "anterior": ""}, {"id": "h_ficha_barbara-helena-dantas-pinto_2026-05-01", "nomeFicha": "Barbara Helena Dantas Pinto", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "2415.00", "cargoAnt": "Analista financeiro junior", "salarioNovo": "2622.76", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 2.622,76", "anterior": ""}, {"id": "h_ficha_brenda-vitoria-reis-silva_2025-08-01", "nomeFicha": "Brenda Vitoria Reis Silva", "tipo": "Promoção de cargo", "data": "2025-08-01", "salarioAnt": "2730.00", "cargoAnt": "Analista de Marketing de Performance Pleno", "salarioNovo": "3150.00", "cargoNovo": "Analista de Marketing Sênior", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 3.150,00 | Cargo: Analista de Marketing Sênior", "anterior": ""}, {"id": "h_ficha_daniel-mendonca-acorroni_2023-10-19", "nomeFicha": "Daniel Mendonca Acorroni", "tipo": "Promoção de cargo", "data": "2023-10-19", "salarioAnt": "3500.00", "cargoAnt": "Programador Junior", "salarioNovo": "3800.00", "cargoNovo": "Programador Pleno", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 3.800,00 | Cargo: Programador Pleno", "anterior": ""}, {"id": "h_ficha_daniel-mendonca-acorroni_2024-10-01", "nomeFicha": "Daniel Mendonca Acorroni", "tipo": "Promoção de cargo", "data": "2024-10-01", "salarioAnt": "3800.00", "cargoAnt": "Programador Pleno", "salarioNovo": "", "cargoNovo": "Programador Pleno III", "nivelNovo": "", "obs": "Promoção sem alteração salarial", "origem": "fichas", "novo": "Cargo: Programador Pleno III", "anterior": ""}, {"id": "h_ficha_daniel-mendonca-acorroni_2025-01-01", "nomeFicha": "Daniel Mendonca Acorroni", "tipo": "Aumento salarial", "data": "2025-01-01", "salarioAnt": "3800.00", "cargoAnt": "Programador Pleno III", "salarioNovo": "3990.00", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 3.990,00", "anterior": ""}, {"id": "h_ficha_daniel-mendonca-acorroni_2025-08-01", "nomeFicha": "Daniel Mendonca Acorroni", "tipo": "Promoção de cargo", "data": "2025-08-01", "salarioAnt": "3990.00", "cargoAnt": "Programador Pleno III", "salarioNovo": "4500.00", "cargoNovo": "Programador Senior", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 4.500,00 | Cargo: Programador Senior", "anterior": ""}, {"id": "h_ficha_gabriely-lara-pereira-soares_2026-05-01", "nomeFicha": "Gabriely Lara Pereira Soares", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "1628.53", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1791.38", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 1.791,38", "anterior": ""}, {"id": "h_ficha_guilherme-anderson-nuvem_2023-07-01", "nomeFicha": "Guilherme Anderson Nuvem", "tipo": "Aumento salarial", "data": "2023-07-01", "salarioAnt": "1449.84", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1477.97", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 1.477,97", "anterior": ""}, {"id": "h_ficha_guilherme-anderson-nuvem_2024-01-01", "nomeFicha": "Guilherme Anderson Nuvem", "tipo": "Aumento salarial", "data": "2024-01-01", "salarioAnt": "1477.97", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1550.00", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 1.550,00", "anterior": ""}, {"id": "h_ficha_guilherme-anderson-nuvem_2024-02-20", "nomeFicha": "Guilherme Anderson Nuvem", "tipo": "Promoção de cargo", "data": "2024-02-20", "salarioAnt": "1550.00", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1650.00", "cargoNovo": "Assistente de Projetos I", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 1.650,00 | Cargo: Assistente de Projetos I", "anterior": ""}, {"id": "h_ficha_guilherme-anderson-nuvem_2024-02-23", "nomeFicha": "Guilherme Anderson Nuvem", "tipo": "Aumento salarial", "data": "2024-02-23", "salarioAnt": "1650.00", "cargoAnt": "Assistente de Projetos I", "salarioNovo": "1750.00", "cargoNovo": "", "nivelNovo": "", "obs": "Mérito / reajuste individual", "origem": "fichas", "novo": "Salário: R$ 1.750,00", "anterior": ""}, {"id": "h_ficha_guilherme-anderson-nuvem_2024-10-04", "nomeFicha": "Guilherme Anderson Nuvem", "tipo": "Promoção de cargo", "data": "2024-10-04", "salarioAnt": "1750.00", "cargoAnt": "Assistente de Projetos I", "salarioNovo": "", "cargoNovo": "Assistente de Projetos III", "nivelNovo": "", "obs": "Promoção sem alteração salarial", "origem": "fichas", "novo": "Cargo: Assistente de Projetos III", "anterior": ""}, {"id": "h_ficha_guilherme-anderson-nuvem_2025-01-01", "nomeFicha": "Guilherme Anderson Nuvem", "tipo": "Aumento salarial", "data": "2025-01-01", "salarioAnt": "1750.00", "cargoAnt": "Assistente de Projetos III", "salarioNovo": "2047.50", "cargoNovo": "", "nivelNovo": "", "obs": "Mérito / reajuste individual", "origem": "fichas", "novo": "Salário: R$ 2.047,50", "anterior": ""}, {"id": "h_ficha_guilherme-anderson-nuvem_2025-04-09", "nomeFicha": "Guilherme Anderson Nuvem", "tipo": "Promoção de cargo", "data": "2025-04-09", "salarioAnt": "2047.50", "cargoAnt": "Assistente de Projetos III", "salarioNovo": "2205.00", "cargoNovo": "Analista de projetos Junior", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 2.205,00 | Cargo: Analista de projetos Junior", "anterior": ""}, {"id": "h_ficha_guilherme-anderson-nuvem_2026-05-01", "nomeFicha": "Guilherme Anderson Nuvem", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "2205.00", "cargoAnt": "Analista de projetos Junior", "salarioNovo": "2384.33", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 2.384,33", "anterior": ""}, {"id": "h_ficha_isabella-antunes-de-almeida-felipe_2026-05-01", "nomeFicha": "Isabella Antunes De Almeida Felipe", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "1800.00", "cargoAnt": "Assistente de Marketing I", "salarioNovo": "1970.52", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 1.970,52", "anterior": ""}, {"id": "h_ficha_jessica-de-oliveira-veiga_2023-07-01", "nomeFicha": "Jessica De Oliveira Veiga", "tipo": "Aumento salarial", "data": "2023-07-01", "salarioAnt": "1449.84", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1477.97", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 1.477,97", "anterior": ""}, {"id": "h_ficha_jessica-de-oliveira-veiga_2024-01-01", "nomeFicha": "Jessica De Oliveira Veiga", "tipo": "Aumento salarial", "data": "2024-01-01", "salarioAnt": "1477.97", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1550.00", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 1.550,00", "anterior": ""}, {"id": "h_ficha_jessica-de-oliveira-veiga_2024-06-01", "nomeFicha": "Jessica De Oliveira Veiga", "tipo": "Promoção de cargo", "data": "2024-06-01", "salarioAnt": "1550.00", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1750.00", "cargoNovo": "Assistente de Projetos", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 1.750,00 | Cargo: Assistente de Projetos", "anterior": ""}, {"id": "h_ficha_jessica-de-oliveira-veiga_2024-12-01", "nomeFicha": "Jessica De Oliveira Veiga", "tipo": "Promoção de cargo", "data": "2024-12-01", "salarioAnt": "1750.00", "cargoAnt": "Assistente de Projetos", "salarioNovo": "1950.00", "cargoNovo": "Assistente de Projetos III", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 1.950,00 | Cargo: Assistente de Projetos III", "anterior": ""}, {"id": "h_ficha_jessica-de-oliveira-veiga_2025-01-01", "nomeFicha": "Jessica De Oliveira Veiga", "tipo": "Aumento salarial", "data": "2025-01-01", "salarioAnt": "1950.00", "cargoAnt": "Assistente de Projetos III", "salarioNovo": "2047.50", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 2.047,50", "anterior": ""}, {"id": "h_ficha_jessica-de-oliveira-veiga_2025-08-01", "nomeFicha": "Jessica De Oliveira Veiga", "tipo": "Promoção de cargo", "data": "2025-08-01", "salarioAnt": "2047.50", "cargoAnt": "Assistente de Projetos III", "salarioNovo": "2205.00", "cargoNovo": "Analista de projetos Junior", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 2.205,00 | Cargo: Analista de projetos Junior", "anterior": ""}, {"id": "h_ficha_jessica-de-oliveira-veiga_2026-05-01", "nomeFicha": "Jessica De Oliveira Veiga", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "2205.00", "cargoAnt": "Analista de projetos Junior", "salarioNovo": "2384.33", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 2.384,33", "anterior": ""}, {"id": "h_ficha_jussara-cristine-dos-santos-reis-de-oliveira_2026-05-01", "nomeFicha": "Jussara Cristine Dos Santos Reis De Oliveira", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "1628.53", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1791.38", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 1.791,38", "anterior": ""}, {"id": "h_ficha_lauriele-bastiani-andrade_2026-05-01", "nomeFicha": "Lauriele Bastiani Andrade", "tipo": "Mudança de cargo", "data": "2026-05-01", "salarioAnt": "2700.00", "cargoAnt": "Analista de Processos e Qualidade", "salarioNovo": "2885.04", "cargoNovo": "", "nivelNovo": "", "obs": "Reenquadramento de CBO; CBO 391210 → 261210", "origem": "fichas", "novo": "Salário: R$ 2.885,04", "anterior": ""}, {"id": "h_ficha_lorena-stephanie-de-almeida-venancio_2026-05-01", "nomeFicha": "Lorena Stephanie De Almeida Venancio", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "1628.53", "cargoAnt": "Auxiliar de Validação", "salarioNovo": "1791.38", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 1.791,38", "anterior": ""}, {"id": "h_ficha_luisa-eduarda-ferreira-costa_2025-01-01", "nomeFicha": "Luisa Eduarda Ferreira Costa", "tipo": "Promoção de cargo", "data": "2025-01-01", "salarioAnt": "1550.00", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1837.50", "cargoNovo": "Assistente de Projetos I", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 1.837,50 | Cargo: Assistente de Projetos I", "anterior": ""}, {"id": "h_ficha_luisa-eduarda-ferreira-costa_2026-05-01", "nomeFicha": "Luisa Eduarda Ferreira Costa", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "1837.50", "cargoAnt": "Assistente de Projetos I", "salarioNovo": "1970.52", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 1.970,52", "anterior": ""}, {"id": "h_ficha_mathews-lucas-da-cunha-pereira_2026-05-01", "nomeFicha": "Mathews Lucas Da Cunha Pereira", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "2310.00", "cargoAnt": "Criador de Conteúdo Visual Junior", "salarioNovo": "2384.33", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 2.384,33", "anterior": ""}, {"id": "h_ficha_morghan-gregory-da-silva_2026-05-01", "nomeFicha": "Morghan Gregory Da Silva", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "1628.53", "cargoAnt": "Auxiliar de CX", "salarioNovo": "1791.38", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 1.791,38", "anterior": ""}, {"id": "h_ficha_otavio-serafim-de-souza-matos_2024-10-04", "nomeFicha": "Otavio Serafim De Souza Matos", "tipo": "Promoção de cargo", "data": "2024-10-04", "salarioAnt": "3000.00", "cargoAnt": "Programador Junior", "salarioNovo": "3300.00", "cargoNovo": "Programador Pleno I", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 3.300,00 | Cargo: Programador Pleno I", "anterior": ""}, {"id": "h_ficha_otavio-serafim-de-souza-matos_2025-01-01", "nomeFicha": "Otavio Serafim De Souza Matos", "tipo": "Aumento salarial", "data": "2025-01-01", "salarioAnt": "3300.00", "cargoAnt": "Programador Pleno I", "salarioNovo": "3465.00", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 3.465,00", "anterior": ""}, {"id": "h_ficha_otavio-serafim-de-souza-matos_2025-08-01", "nomeFicha": "Otavio Serafim De Souza Matos", "tipo": "Promoção de cargo", "data": "2025-08-01", "salarioAnt": "3465.00", "cargoAnt": "Programador Pleno I", "salarioNovo": "4000.00", "cargoNovo": "Programador Pleno III", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 4.000,00 | Cargo: Programador Pleno III", "anterior": ""}, {"id": "h_ficha_rania-luiza-bezerra-veroneze_2025-01-01", "nomeFicha": "Rania Luiza Bezerra Veroneze", "tipo": "Aumento salarial", "data": "2025-01-01", "salarioAnt": "1550.00", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1628.63", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT)", "origem": "fichas", "novo": "Salário: R$ 1.628,63", "anterior": ""}, {"id": "h_ficha_rania-luiza-bezerra-veroneze_2025-06-01", "nomeFicha": "Rania Luiza Bezerra Veroneze", "tipo": "Promoção de cargo", "data": "2025-06-01", "salarioAnt": "1628.63", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1837.50", "cargoNovo": "Assistente de Projetos I", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 1.837,50 | Cargo: Assistente de Projetos I", "anterior": ""}, {"id": "h_ficha_rania-luiza-bezerra-veroneze_2026-05-01", "nomeFicha": "Rania Luiza Bezerra Veroneze", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "1837.50", "cargoAnt": "Assistente de Projetos I", "salarioNovo": "1970.52", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 1.970,52", "anterior": ""}, {"id": "h_ficha_rhaiany-nykole-anjos-silva_2026-05-01", "nomeFicha": "Rhaiany Nykole Anjos Silva", "tipo": "Promoção de cargo", "data": "2026-05-01", "salarioAnt": "2310.00", "cargoAnt": "Analista de Marketing de Evento Junior", "salarioNovo": "2622.76", "cargoNovo": "Analista de Marketing Pleno", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 2.622,76 | Cargo: Analista de Marketing Pleno", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2023-01-01", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Promoção de cargo", "data": "2023-01-01", "salarioAnt": "1449.84", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1650.00", "cargoNovo": "Assistente de Projetos", "nivelNovo": "", "obs": "Promoção", "origem": "fichas", "novo": "Salário: R$ 1.650,00 | Cargo: Assistente de Projetos", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2023-08-01", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Aumento salarial", "data": "2023-08-01", "salarioAnt": "1650.00", "cargoAnt": "Assistente de Projetos", "salarioNovo": "1698.18", "cargoNovo": "", "nivelNovo": "", "obs": "Mérito / reajuste individual", "origem": "fichas", "novo": "Salário: R$ 1.698,18", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2024-02-27", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Promoção de cargo", "data": "2024-02-27", "salarioAnt": "1698.18", "cargoAnt": "Assistente de Projetos", "salarioNovo": "1950.00", "cargoNovo": "Assistente de Projetos III", "nivelNovo": "", "obs": "Promoção; revertida em 28/02/2024", "origem": "fichas", "novo": "Salário: R$ 1.950,00 | Cargo: Assistente de Projetos III", "anterior": "", "revertida": true}, {"id": "h_ficha_sarah-emily-gomes-castilho_2024-02-28", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Mudança de cargo", "data": "2024-02-28", "salarioAnt": "1950.00", "cargoAnt": "Assistente de Projetos III", "salarioNovo": "1750.00", "cargoNovo": "Assistente de Projetos", "nivelNovo": "", "obs": "Retorno ao cargo anterior 1 dia após a promoção", "origem": "fichas", "novo": "Salário: R$ 1.750,00 | Cargo: Assistente de Projetos", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2024-03-01", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Aumento salarial", "data": "2024-03-01", "salarioAnt": "1750.00", "cargoAnt": "Assistente de Projetos", "salarioNovo": "1950.00", "cargoNovo": "", "nivelNovo": "", "obs": "Correção de lançamento (retorno ao valor anterior)", "origem": "fichas", "novo": "Salário: R$ 1.950,00", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2024-04-01", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Aumento salarial", "data": "2024-04-01", "salarioAnt": "1950.00", "cargoAnt": "Assistente de Projetos", "salarioNovo": "2100.00", "cargoNovo": "", "nivelNovo": "", "obs": "Mérito / reajuste individual", "origem": "fichas", "novo": "Salário: R$ 2.100,00", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2024-11-01", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Aumento salarial", "data": "2024-11-01", "salarioAnt": "2100.00", "cargoAnt": "Assistente de Projetos", "salarioNovo": "2300.00", "cargoNovo": "", "nivelNovo": "", "obs": "Mérito / reajuste individual", "origem": "fichas", "novo": "Salário: R$ 2.300,00", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2025-01-01", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Aumento salarial", "data": "2025-01-01", "salarioAnt": "2300.00", "cargoAnt": "Assistente de Projetos", "salarioNovo": "2415.00", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste coletivo (CCT); Informado pelo RH", "origem": "fichas", "novo": "Salário: R$ 2.415,00", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2025-04-01", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Promoção de cargo", "data": "2025-04-01", "salarioAnt": "2415.00", "cargoAnt": "Assistente de Projetos", "salarioNovo": "3000.00", "cargoNovo": "Coordenadora de Projetos", "nivelNovo": "", "obs": "Promoção; Informado pelo RH", "origem": "fichas", "novo": "Salário: R$ 3.000,00 | Cargo: Coordenadora de Projetos", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2025-07-01", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Aumento salarial", "data": "2025-07-01", "salarioAnt": "3000.00", "cargoAnt": "Coordenadora de Projetos", "salarioNovo": "3300.00", "cargoNovo": "", "nivelNovo": "", "obs": "Mérito / reajuste individual; Informado pelo RH", "origem": "fichas", "novo": "Salário: R$ 3.300,00", "anterior": ""}, {"id": "h_ficha_sarah-emily-gomes-castilho_2026-05-01", "nomeFicha": "Sarah Emily Gomes Castilho", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "3300.00", "cargoAnt": "Coordenadora de Projetos", "salarioNovo": "3317.80", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026; Informado pelo RH", "origem": "fichas", "novo": "Salário: R$ 3.317,80", "anterior": ""}, {"id": "h_ficha_yasmin-thalia-oliveira-amaral_2026-05-01", "nomeFicha": "Yasmin Thalia Oliveira Amaral", "tipo": "Aumento salarial", "data": "2026-05-01", "salarioAnt": "1628.53", "cargoAnt": "Auxiliar de projetos", "salarioNovo": "1791.38", "cargoNovo": "", "nivelNovo": "", "obs": "Reajuste geral 05/2026", "origem": "fichas", "novo": "Salário: R$ 1.791,38", "anterior": ""}];
+
+function pgNorm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();}
+function pgEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function pgBRL(v){return (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function pgBRL0(v){return 'R$ '+Math.round(Number(v)||0).toLocaleString('pt-BR');}
+function pgPct(v){return (v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';}
+function pgDate(iso){if(!iso)return null;var p=String(iso).slice(0,10).split('-');if(p.length<3)return null;return new Date(+p[0],+p[1]-1,+p[2]);}
+function pgFmtD(d){return d?('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear():'—';}
+function pgMeses(a,b){return (b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth())-(b.getDate()<a.getDate()?1:0);}
+function pgShort(n){var p=String(n||'').trim().split(/\s+/);return p.length>1?p[0]+' '+p[p.length-1]:p[0]||'';}
+function pgIsPromo(h){return h.tipo==='Promoção de cargo'&&!h.revertida;}
+function pgIsAumento(h){return h.tipo==='Aumento salarial';}
+
+/* ---------- Importação (card na página Histórico) ---------- */
+function pgMatchFunc(nomeFicha){
+  var n=pgNorm(nomeFicha), toks=n.split(' ');
+  var exato=funcionarios.find(function(f){return pgNorm(f.nome)===n;});
+  if(exato) return exato;
+  var melhor=null, melhorScore=0;
+  funcionarios.forEach(function(f){
+    var ft=pgNorm(f.nome).split(' ');
+    if(ft[0]!==toks[0]) return;
+    var comuns=toks.filter(function(t){return t.length>2&&ft.indexOf(t)>=0;}).length;
+    var score=comuns+(ft[ft.length-1]===toks[toks.length-1]?2:0);
+    if(score>melhorScore){melhorScore=score;melhor=f;}
+  });
+  return melhorScore>=3?melhor:null;
+}
+function pgPendentes(){
+  var ids={}; historico.forEach(function(h){ids[h.id]=1;});
+  return PG_FICHAS.filter(function(r){return !ids[r.id];});
+}
+function pgRenderImportCard(){
+  var card=document.getElementById('pg-import-card'), body=document.getElementById('pg-import-body');
+  if(!card||!body) return;
+  var pend=pgPendentes();
+  if(!pend.length){card.style.display='none';return;}
+  card.style.display='block';
+  var porNome={}; pend.forEach(function(r){(porNome[r.nomeFicha]=porNome[r.nomeFicha]||[]).push(r);});
+  var nomes=Object.keys(porNome).sort(function(a,b){return a.localeCompare(b,'pt-BR');});
+  var opts=funcionarios.slice().sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR');});
+  var semMatch=0;
+  var linhas=nomes.map(function(nm,i){
+    var f=pgMatchFunc(nm); if(!f) semMatch++;
+    var regs=porNome[nm].slice().sort(function(a,b){return a.data.localeCompare(b.data);});
+    var sel='<select data-ficha="'+pgEsc(nm)+'" class="pg-imp-sel"><option value="">— não importar —</option>'
+      +opts.map(function(o){return '<option value="'+pgEsc(o.id)+'"'+(f&&f.id===o.id?' selected':'')+'>'+pgEsc(o.nome)+(o.ativo===false?' (desligado)':'')+'</option>';}).join('')+'</select>';
+    return '<tr><td><strong>'+pgEsc(nm)+'</strong><div class="pg-obs">'+pgFmtD(pgDate(regs[0].data))+' a '+pgFmtD(pgDate(regs[regs.length-1].data))+'</div></td>'
+      +'<td style="text-align:center;">'+regs.length+'</td><td>'+sel+'</td>'
+      +'<td>'+(f?'<span class="pg-ok">✔ encontrado</span>':'<span class="pg-warn">⚠ escolha o funcionário</span>')+'</td></tr>';
+  }).join('');
+  body.innerHTML='<div style="font-size:13px;color:#555;margin-bottom:12px;line-height:1.5;">'
+    +'<strong>'+pend.length+' alterações</strong> de <strong>'+nomes.length+' colaboradores</strong> estão prontas para entrar no histórico. '
+    +'Todas são anteriores a 01/07/2026, então não duplicam o que já foi lançado no sistema. '
+    +'O cadastro atual (salário e cargo) dos funcionários <strong>não é alterado</strong>.'
+    +(semMatch?' <span class="pg-warn">'+semMatch+' nome(s) não foram encontrados automaticamente: escolha o funcionário na lista.</span>':'')
+    +'</div><div class="table-wrap pg-imp-tbl"><table><thead><tr><th>Nome na ficha</th><th style="text-align:center;">Registros</th><th>Funcionário no sistema</th><th>Situação</th></tr></thead><tbody>'+linhas+'</tbody></table></div>'
+    +'<div class="btn-actions"><button class="btn btn-orange" onclick="pgImportar()">📥 Importar histórico das fichas</button></div>';
+  body.querySelectorAll('.pg-imp-sel').forEach(function(s){s.addEventListener('change',function(){
+    var td=s.closest('tr').lastElementChild; td.innerHTML=s.value?'<span class="pg-ok">✔ selecionado</span>':'<span class="pg-warn">não será importado</span>';
+  });});
+}
+function pgImportar(){
+  var mapa={};
+  document.querySelectorAll('#pg-import-body .pg-imp-sel').forEach(function(s){if(s.value)mapa[s.dataset.ficha]=s.value;});
+  var pend=pgPendentes().filter(function(r){return mapa[r.nomeFicha];});
+  if(!pend.length){toast('Nenhum registro selecionado para importar.',false);return;}
+  // Evita duplicar alteração que já tenha sido lançada à mão (mesmo funcionário, data e valores)
+  var chave=function(h){return h.funcId+'|'+h.data+'|'+(h.salarioNovo?(+h.salarioNovo).toFixed(2):'')+'|'+pgNorm(h.cargoNovo);};
+  var existentes={}; historico.forEach(function(h){existentes[chave(h)]=1;});
+  var agora=new Date().toISOString(), novos=[], dup=0;
+  pend.forEach(function(r){
+    var f=funcionarios.find(function(x){return x.id===mapa[r.nomeFicha];}); if(!f) return;
+    var h=Object.assign({},r,{funcId:f.id,funcNome:f.nome,criadoEm:agora});
+    delete h.nomeFicha;
+    if(existentes[chave(h)]){dup++;return;}
+    novos.push(h);
+  });
+  if(!novos.length){toast('Esses registros já estão no histórico.',false);return;}
+  if(!confirm('Importar '+novos.length+' alterações para o Histórico Salarial?'+(dup?'\n('+dup+' já existiam e serão ignoradas)':''))) return;
+  historico=historico.concat(novos).sort(function(a,b){return String(b.data).localeCompare(String(a.data));});
+  localStorage.setItem('rt_hist_sal',JSON.stringify(historico));
+  try{
+    var rows=novos.map(function(h){return {id:h.id,dados:h};});
+    supa.from('historico_salarial').upsert(rows).then(function(r){
+      if(r&&r.error){console.warn('Importação fichas: erro ao salvar na nuvem',r.error);toast('⚠️ Importado neste computador, mas houve erro ao salvar na nuvem. Tente sincronizar.',false);}
+    });
+  }catch(e){console.warn(e);}
+  renderHistorico();
+  pgRenderImportCard();
+  toast('✅ '+novos.length+' alterações importadas para o histórico!');
+}
+
+/* ---------- Montagem dos dados ---------- */
+var pgSel=null;
+function pgDados(){
+  var incluirDeslig=(document.getElementById('pg-incluir-deslig')||{}).checked;
+  var hoje=new Date();
+  return funcionarios.filter(function(f){return incluirDeslig||f.ativo!==false;}).map(function(f){
+    var evs=historico.filter(function(h){return h.funcId===f.id&&h.data;}).slice().sort(function(a,b){return String(a.data).localeCompare(String(b.data));});
+    var adm=pgDate(f.admissao)||(evs[0]?pgDate(evs[0].data):null);
+    var primSal=evs.find(function(h){return parseFloat(h.salarioAnt)>0;});
+    var salIni=primSal?parseFloat(primSal.salarioAnt):(parseFloat(f.salario)||0);
+    var primCargo=evs.find(function(h){return h.cargoAnt;});
+    var cargoIni=primCargo?primCargo.cargoAnt:(f.cargo||'');
+    var steps=[{d:adm,sal:salIni,cargo:cargoIni,h:null}];
+    var sal=salIni,cargo=cargoIni;
+    evs.forEach(function(h){
+      var ns=parseFloat(h.salarioNovo); if(ns>0) sal=ns;
+      var cAnt=cargo; if(h.cargoNovo) cargo=h.cargoNovo;
+      steps.push({d:pgDate(h.data),sal:sal,cargo:cargo,cargoAnt:cAnt,h:h});
+    });
+    var salAtual=parseFloat(f.salario)>0?parseFloat(f.salario):sal;
+    var promos=evs.filter(pgIsPromo);
+    return {f:f,nome:f.nome,adm:adm,evs:evs,steps:steps,salIni:salIni,salAtual:salAtual,cargoIni:cargoIni,cargoAtual:f.cargo||cargo,
+      cresc:salIni>0?salAtual/salIni-1:0,promos:promos,ultPromo:promos.length?pgDate(promos[promos.length-1].data):null,hoje:hoje};
+  });
+}
+
+/* ---------- Tooltip ---------- */
+function pgShowTip(html,x,y){var t=document.getElementById('pg-tip');if(!t)return;t.innerHTML=html;t.style.display='block';var w=t.offsetWidth,h=t.offsetHeight,l=x+14,tp=y-h-10;if(l+w>innerWidth-8)l=x-w-14;if(tp<8)tp=y+16;t.style.left=l+'px';t.style.top=tp+'px';}
+function pgHideTip(){var t=document.getElementById('pg-tip');if(t)t.style.display='none';}
+document.addEventListener('pointermove',function(ev){
+  var pg=document.getElementById('page-progressao'); if(!pg||!pg.classList.contains('active')) return;
+  var t=ev.target.closest?ev.target.closest('[data-pgtip]'):null;
+  if(t) pgShowTip(t.getAttribute('data-pgtip'),ev.clientX,ev.clientY); else if(!(ev.target.closest&&ev.target.closest('#pg-cb'))) pgHideTip();
+});
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest?ev.target.closest('[data-pgid]'):null; if(!b) return;
+  pgSelecionar(b.getAttribute('data-pgid'),true);
+});
+
+/* ---------- Render principal ---------- */
+function renderProgressao(){
+  var P=pgDados(), comAlt=P.filter(function(p){return p.evs.length;});
+  var ref=document.getElementById('pg-ref');
+  if(ref) ref.textContent='Fonte: Histórico Salarial · '+historico.length+' registros · '+P.length+' colaboradores';
+  // KPIs
+  var totP=P.reduce(function(a,p){return a+p.promos.length;},0), comP=P.filter(function(p){return p.promos.length;}).length;
+  var med=comAlt.length?comAlt.reduce(function(a,p){return a+p.cresc;},0)/comAlt.length:0;
+  var comSal=P.filter(function(p){return p.salAtual>0;});
+  var salA=comSal.length?comSal.reduce(function(a,p){return a+p.salAtual;},0)/comSal.length:0;
+  var salI=comSal.length?comSal.reduce(function(a,p){return a+(p.salIni||p.salAtual);},0)/comSal.length:0;
+  var firsts=P.filter(function(p){return p.promos.length&&p.adm;}).map(function(p){return Math.max(0,pgMeses(p.adm,pgDate(p.promos[0].data)));});
+  var mf=firsts.length?firsts.reduce(function(a,b){return a+b;},0)/firsts.length:0;
+  var k=[['Promoções',totP,comP+' colaborador'+(comP===1?'':'es')+' promovido'+(comP===1?'':'s'),true],
+    ['Crescimento médio','+'+pgPct(med),'entre os '+comAlt.length+' com alteração',false],
+    ['Salário médio atual',pgBRL0(salA),'na admissão: '+pgBRL0(salI),false],
+    ['1ª promoção em',mf.toLocaleString('pt-BR',{maximumFractionDigits:1})+' meses','em média, desde a admissão',true],
+    ['Sem alteração',P.length-comAlt.length,'colaboradores sem registro no histórico',false]];
+  document.getElementById('pg-kpis').innerHTML=k.map(function(x){return '<div class="metric-card'+(x[3]?' orange':'')+'"><div class="metric-label">'+x[0]+'</div><div class="metric-value'+(x[3]?' orange':'')+'">'+x[1]+'</div><div class="metric-sub" style="color:#999;">'+x[2]+'</div></div>';}).join('');
+  pgChartTempo(P); pgChartCresc(comAlt); pgChartDumb(comAlt); pgChartTrail(P); pgChartFirst(P);
+  // seletor
+  var sel=document.getElementById('pg-func');
+  var ord=P.slice().sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR');});
+  if(!pgSel||!P.some(function(p){return p.f.id===pgSel;})){var top=P.reduce(function(b,p){return !b||p.evs.length>b.evs.length?p:b;},null);pgSel=top?top.f.id:null;}
+  sel.innerHTML=ord.map(function(p){return '<option value="'+pgEsc(p.f.id)+'"'+(p.f.id===pgSel?' selected':'')+'>'+pgEsc(p.nome)+(p.evs.length?' ('+p.evs.length+')':'')+'</option>';}).join('');
+  pgRenderDetalhe(P);
+}
+function pgSelecionar(id,rolar){
+  pgSel=id; var s=document.getElementById('pg-func'); if(s) s.value=id;
+  pgRenderDetalhe(pgDados());
+  if(rolar){var c=document.getElementById('pg-detalhe-card'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+
+/* ---------- Gráficos ---------- */
+function pgChartTempo(P){
+  var ev=[]; P.forEach(function(p){p.evs.forEach(function(h){var d=pgDate(h.data);if(!d)return;var t=pgIsPromo(h)?'p':pgIsAumento(h)?'r':null;if(t)ev.push({q:d.getFullYear()*4+Math.floor(d.getMonth()/3),t:t});});});
+  var el=document.getElementById('pg-c-tempo');
+  if(!ev.length){el.innerHTML='<div class="pg-empty">Sem alterações no histórico.</div>';return;}
+  var qs=ev.map(function(x){return x.q;}), q0=Math.min.apply(null,qs), q1=Math.max.apply(null,qs), rows=[];
+  for(var q=q0;q<=q1;q++){rows.push({q:q,p:ev.filter(function(x){return x.q===q&&x.t==='p';}).length,r:ev.filter(function(x){return x.q===q&&x.t==='r';}).length});}
+  var W=1100,H=270,m={l:36,r:10,t:22,b:44},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  var mx=Math.max.apply(null,rows.map(function(r){return r.p+r.r;})), stepY=mx>20?10:5, top=Math.max(stepY,Math.ceil(mx/stepY)*stepY);
+  var bw=iw/rows.length, w=Math.min(44,bw*0.62), Y=function(v){return m.t+ih-(v/top)*ih;};
+  var s='<svg class="pg-ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Promoções e aumentos por trimestre">';
+  for(var v=0;v<=top;v+=stepY){s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#eef0f5"/><text x="'+(m.l-8)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="12" fill="#999">'+v+'</text>';}
+  rows.forEach(function(r,i){
+    var x=m.l+i*bw+(bw-w)/2, yr=Y(r.r), yp=Y(r.r+r.p), lab=((r.q%4)+1)+'º tri/'+String(Math.floor(r.q/4)).slice(2);
+    var tip=pgEsc('<b>'+lab+'</b>'+r.p+' promoç'+(r.p===1?'ão':'ões')+' · '+r.r+' aumento'+(r.r===1?'':'s'));
+    if(r.r) s+='<rect x="'+x+'" y="'+yr+'" width="'+w+'" height="'+(Y(0)-yr)+'" fill="#3b5bb5" rx="'+(r.p?0:4)+'"/>';
+    if(r.p) s+='<rect x="'+x+'" y="'+yp+'" width="'+w+'" height="'+Math.max(1,yr-yp-(r.r?2:0))+'" fill="#f94603" rx="4"/>';
+    if(r.p+r.r) s+='<text x="'+(x+w/2)+'" y="'+(yp-6)+'" text-anchor="middle" font-size="12" font-weight="700" fill="#11205b">'+(r.p+r.r)+'</text>';
+    s+='<rect x="'+(m.l+i*bw)+'" y="'+m.t+'" width="'+bw+'" height="'+ih+'" fill="transparent" data-pgtip="'+tip+'"/>';
+    s+='<text x="'+(x+w/2)+'" y="'+(H-m.b+18)+'" text-anchor="middle" font-size="12" fill="#999">'+((r.q%4)+1)+'T</text>';
+    if(r.q%4===0||i===0) s+='<text x="'+(x+w/2)+'" y="'+(H-m.b+34)+'" text-anchor="middle" font-size="12" font-weight="700" fill="#555">'+Math.floor(r.q/4)+'</text>';
+  });
+  s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#999"/></svg>';
+  el.innerHTML=s;
+}
+function pgChartCresc(C){
+  var el=document.getElementById('pg-c-cresc');
+  var r=C.filter(function(p){return p.salIni>0;}).sort(function(a,b){return b.cresc-a.cresc;});
+  if(!r.length){el.innerHTML='<div class="pg-empty">Sem dados.</div>';return;}
+  var mx=Math.max(r[0].cresc,0.0001);
+  el.innerHTML=r.map(function(p,i){return '<button class="pg-hb" data-pgid="'+pgEsc(p.f.id)+'" data-pgtip="'+pgEsc('<b>'+pgEsc(p.nome)+'</b>'+pgBRL(p.salIni)+' → '+pgBRL(p.salAtual)+'<br>'+p.promos.length+' promoç'+(p.promos.length===1?'ão':'ões'))+'"><span class="nm">'+pgEsc(p.nome)+'</span><span class="tr"><span class="f'+(i<3?' top':'')+'" style="width:'+Math.max(0,p.cresc)/mx*100+'%"></span></span><span class="vv">'+(p.cresc>=0?'+':'')+pgPct(p.cresc)+'</span></button>';}).join('');
+}
+function pgChartDumb(C){
+  var el=document.getElementById('pg-c-dumb');
+  var r=C.filter(function(p){return p.salIni>0;}).sort(function(a,b){return b.salAtual-a.salAtual;});
+  if(!r.length){el.innerHTML='<div class="pg-empty">Sem dados.</div>';return;}
+  var W=560,rh=22,m={l:140,r:16,t:8,b:28},H=m.t+m.b+r.length*rh,iw=W-m.l-m.r;
+  var vals=[]; r.forEach(function(p){vals.push(p.salIni,p.salAtual);});
+  var lo=Math.floor(Math.min.apply(null,vals)*0.9/500)*500, hi=Math.ceil(Math.max.apply(null,vals)/500)*500;
+  var stepX=(hi-lo)>4000?1000:500, X=function(v){return m.l+(v-lo)/(hi-lo)*iw;};
+  var s='<svg class="pg-ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Salário na admissão e atual">';
+  for(var v=lo;v<=hi;v+=stepX){s+='<line x1="'+X(v)+'" x2="'+X(v)+'" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="#eef0f5"/><text x="'+X(v)+'" y="'+(H-m.b+16)+'" text-anchor="middle" font-size="11" fill="#999">'+(v/1000).toLocaleString('pt-BR')+' mil</text>';}
+  r.forEach(function(p,i){
+    var y=m.t+i*rh+rh/2, a=X(p.salIni), b=X(p.salAtual);
+    var tip=pgEsc('<b>'+pgEsc(p.nome)+'</b>Admissão: '+pgBRL(p.salIni)+'<br>Atual: '+pgBRL(p.salAtual)+' ('+(p.cresc>=0?'+':'')+pgPct(p.cresc)+')');
+    s+='<g data-pgtip="'+tip+'" data-pgid="'+pgEsc(p.f.id)+'" style="cursor:pointer"><rect x="0" y="'+(y-rh/2)+'" width="'+W+'" height="'+rh+'" fill="transparent"/>'
+      +'<text x="'+(m.l-10)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="#555">'+pgEsc(pgShort(p.nome))+'</text>'
+      +'<line x1="'+a+'" x2="'+b+'" y1="'+y+'" y2="'+y+'" stroke="#3b5bb5" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>'
+      +'<circle cx="'+a+'" cy="'+y+'" r="5" fill="#a3aec2" stroke="#fff" stroke-width="2"/>'
+      +'<circle cx="'+b+'" cy="'+y+'" r="6" fill="#11205b" stroke="#fff" stroke-width="2"/></g>';
+  });
+  el.innerHTML=s+'</svg>';
+}
+function pgChartTrail(P){
+  var el=document.getElementById('pg-c-trail'), map={};
+  P.forEach(function(p){p.steps.forEach(function(st){if(st.h&&pgIsPromo(st.h)&&st.h.cargoNovo){var k=(st.cargoAnt||'—')+'|'+st.h.cargoNovo;(map[k]=map[k]||[]).push(p.nome);}});});
+  var arr=Object.keys(map).map(function(k){return [k,map[k]];}).sort(function(a,b){return b[1].length-a[1].length||a[0].localeCompare(b[0]);});
+  if(!arr.length){el.innerHTML='<div class="pg-empty">Nenhuma promoção com mudança de cargo registrada.</div>';return;}
+  el.innerHTML=arr.map(function(x){var ab=x[0].split('|'),ns=x[1];return '<div class="pg-tr-row" data-pgtip="'+pgEsc('<b>'+ns.length+' promoç'+(ns.length===1?'ão':'ões')+'</b>'+ns.map(pgShort).map(pgEsc).join(', '))+'"><div class="p"><span class="pg-pill">'+pgEsc(ab[0])+'</span><span class="pg-arr">→</span><span class="pg-pill to">'+pgEsc(ab[1])+'</span></div><div class="q">'+ns.length+'</div></div>';}).join('');
+}
+function pgChartFirst(P){
+  var el=document.getElementById('pg-c-first');
+  var r=P.filter(function(p){return p.promos.length&&p.adm;}).map(function(p){return {p:p,m:Math.max(0,pgMeses(p.adm,pgDate(p.promos[0].data)))};}).sort(function(a,b){return a.m-b.m;});
+  if(!r.length){el.innerHTML='<div class="pg-empty">Nenhuma promoção registrada.</div>';return;}
+  var mx=Math.max.apply(null,r.map(function(x){return x.m;}))||1;
+  el.innerHTML=r.map(function(x){return '<button class="pg-hb" data-pgid="'+pgEsc(x.p.f.id)+'" data-pgtip="'+pgEsc('<b>'+pgEsc(x.p.nome)+'</b>Admissão '+pgFmtD(x.p.adm)+' · 1ª promoção '+pgFmtD(pgDate(x.p.promos[0].data)))+'"><span class="nm">'+pgEsc(pgShort(x.p.nome))+'</span><span class="tr"><span class="f top" style="width:'+Math.max(x.m,0.3)/mx*100+'%"></span></span><span class="vv">'+x.m+' m</span></button>';}).join('');
+}
+
+/* ---------- Detalhe do colaborador ---------- */
+function pgNiceTicks(min,max,n){var s0=(max-min)/n,mag=Math.pow(10,Math.floor(Math.log10(s0))),st=[1,2,2.5,5,10].map(function(x){return x*mag;}).find(function(s){return s>=s0;}),t=[];for(var v=Math.floor(min/st)*st;v<=Math.ceil(max/st)*st+1e-9;v+=st)t.push(v);return t;}
+function pgRenderDetalhe(P){
+  var el=document.getElementById('pg-detalhe'), p=P.find(function(x){return x.f.id===pgSel;});
+  if(!p){el.innerHTML='<div class="pg-empty">Selecione um colaborador.</div>';return;}
+  var hoje=new Date(), cargos=[p.cargoIni];
+  p.steps.forEach(function(st){if(st.cargo&&st.cargo!==cargos[cargos.length-1])cargos.push(st.cargo);});
+  var desde=p.ultPromo?pgMeses(p.ultPromo,hoje):(p.adm?pgMeses(p.adm,hoje):0);
+  var facts=[['Admissão',pgFmtD(p.adm)],['Tempo de casa',p.adm?pgMeses(p.adm,hoje)+' meses':'—'],['Salário na admissão',pgBRL(p.salIni)],['Salário atual',pgBRL(p.salAtual)],['Crescimento',p.evs.length&&p.salIni>0?(p.cresc>=0?'+':'')+pgPct(p.cresc):'—'],['Promoções',p.promos.length],[p.ultPromo?'Desde a últ. promoção':'Sem promoção há',desde+' meses']];
+  var h='<div class="pg-dh"><h2>'+pgEsc(p.nome)+'</h2><div class="meta">'+pgEsc(p.f.depto||'')+(p.f.tipo?' · '+pgEsc(p.f.tipo):'')+(p.f.ativo===false?' · desligado':'')+'</div></div>'
+    +'<div class="pg-path">'+cargos.map(function(c,i){return '<span class="step'+(i===cargos.length-1?' now':'')+'">'+pgEsc(c)+'</span>';}).join('<span class="pg-arr">→</span>')+'</div>'
+    +'<div class="pg-facts">'+facts.map(function(x){return '<div class="pg-fact"><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>';}).join('')+'</div>';
+  if(!p.evs.length||!p.adm){el.innerHTML=h+'<div class="pg-empty">Nenhuma alteração registrada no histórico para este colaborador.</div>';return;}
+  // gráfico em degraus
+  var W=760,H=290,m={l:78,r:20,t:24,b:36},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  var x0=p.adm.getTime(),x1=Math.max(hoje.getTime(),x0+864e5),pad=(x1-x0)*0.02;
+  var X=function(t){return m.l+(t-(x0-pad))/((x1+pad)-(x0-pad))*iw;};
+  var vals=p.steps.map(function(s){return s.sal;}).concat([p.salAtual]).filter(function(v){return v>0;});
+  var yt=pgNiceTicks(Math.min.apply(null,vals)*0.97,Math.max.apply(null,vals)*1.03,5),ymin=yt[0],ymax=yt[yt.length-1];
+  var Y=function(v){return m.t+(1-(v-ymin)/(ymax-ymin))*ih;};
+  var tm=Math.max(1,pgMeses(p.adm,hoje)),stepM=tm<=8?1:tm<=18?3:tm<=36?6:12,xt=[],d=new Date(p.adm.getFullYear(),p.adm.getMonth()+1,1);
+  while(d<=hoje){if(d.getMonth()%stepM===0)xt.push(new Date(d));d=new Date(d.getFullYear(),d.getMonth()+1,1);}
+  var path='';p.steps.forEach(function(st,i){if(!(st.sal>0))return;var t=st.d.getTime();path+=path?'H'+X(t)+'V'+Y(st.sal):'M'+X(t)+','+Y(st.sal);});path+='H'+X(x1);
+  var s='<svg class="pg-ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Progressão salarial"><defs><linearGradient id="pg-ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b5bb5" stop-opacity=".2"/><stop offset="1" stop-color="#3b5bb5" stop-opacity="0"/></linearGradient></defs>';
+  yt.forEach(function(v){s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#eef0f5"/><text x="'+(m.l-8)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="12" fill="#999">'+pgBRL0(v)+'</text>';});
+  xt.forEach(function(t){s+='<text x="'+X(t)+'" y="'+(H-m.b+18)+'" text-anchor="middle" font-size="12" fill="#999">'+t.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'}).replace('.','').replace(' de ','/')+'</text>';});
+  s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+(H-m.b)+'" y2="'+(H-m.b)+'" stroke="#d5daea"/>';
+  s+='<path d="'+path+'V'+Y(ymin)+'H'+X(x0)+'Z" fill="url(#pg-ga)"/><path d="'+path+'" fill="none" stroke="#11205b" stroke-width="2.5" stroke-linejoin="round"/>';
+  s+='<line id="pg-xh" x1="0" x2="0" y1="'+m.t+'" y2="'+(H-m.b)+'" stroke="#999" stroke-dasharray="3 3" visibility="hidden"/>';
+  p.steps.forEach(function(st){if(!(st.sal>0))return;var cx=X(st.d.getTime()),cy=Y(st.sal);
+    if(!st.h) s+='<circle cx="'+cx+'" cy="'+cy+'" r="6" fill="#fff" stroke="#11205b" stroke-width="2.5"/>';
+    else if(pgIsPromo(st.h)) s+='<rect x="'+(cx-7)+'" y="'+(cy-7)+'" width="14" height="14" transform="rotate(45 '+cx+' '+cy+')" fill="#f94603" stroke="#fff" stroke-width="2"/>';
+    else s+='<circle cx="'+cx+'" cy="'+cy+'" r="5" fill="#3b5bb5" stroke="#fff" stroke-width="2"/>';});
+  s+='<text x="'+(W-m.r)+'" y="'+(Y(p.steps[p.steps.length-1].sal)-12)+'" text-anchor="end" font-size="13" font-weight="700" fill="#11205b">'+pgBRL(p.steps[p.steps.length-1].sal)+'</text>';
+  s+='<rect id="pg-hit" x="'+m.l+'" y="'+m.t+'" width="'+iw+'" height="'+ih+'" fill="transparent"/></svg>';
+  var linhas=p.steps.map(function(st,i){
+    var ant=i>0?p.steps[i-1].sal:null, varr=ant&&st.sal!==ant?(st.sal/ant-1):null;
+    var tipo=st.h?st.h.tipo:'Admissão', cls=st.h&&pgIsPromo(st.h)?' p':'';
+    var mud=st.h&&st.h.cargoNovo&&st.cargoAnt!==st.h.cargoNovo;
+    return '<tr><td style="white-space:nowrap;">'+pgFmtD(st.d)+'</td><td><span class="pg-tag'+cls+'">'+pgEsc(tipo)+'</span>'+(st.h&&st.h.obs?'<div class="pg-obs">'+pgEsc(st.h.obs)+'</div>':'')+'</td>'
+      +'<td>'+(mud?pgEsc(st.cargoAnt)+' → <strong>'+pgEsc(st.h.cargoNovo)+'</strong>':pgEsc(st.cargo))+'</td>'
+      +'<td style="text-align:right;white-space:nowrap;font-weight:700;">'+pgBRL(st.sal)+'</td><td style="text-align:right;white-space:nowrap;">'+(varr===null?'—':(varr>0?'+':'')+pgPct(varr))+'</td></tr>';
+  }).join('');
+  el.innerHTML=h+'<div class="pg-legend"><span><svg width="22" height="10"><line x1="0" x2="22" y1="5" y2="5" stroke="#11205b" stroke-width="2.5"/></svg>Salário</span><span><svg width="14" height="14"><rect x="3" y="3" width="8" height="8" transform="rotate(45 7 7)" fill="#f94603"/></svg>Promoção</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="#3b5bb5"/></svg>Outras alterações</span></div>'
+    +'<div id="pg-cb" style="position:relative;">'+s+'</div>'
+    +'<div class="table-wrap" style="margin-top:12px;"><table><thead><tr><th>Data</th><th>Tipo</th><th>Cargo</th><th style="text-align:right;">Salário</th><th style="text-align:right;">Variação</th></tr></thead><tbody>'+linhas+'</tbody></table></div>';
+  var svg=el.querySelector('#pg-cb svg'),hit=svg.querySelector('#pg-hit'),xh=svg.querySelector('#pg-xh');
+  var pts=p.steps.filter(function(st){return st.sal>0;}).map(function(st){return {st:st,x:X(st.d.getTime())};});
+  hit.addEventListener('pointermove',function(ev){
+    var r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)*(W/r.width),best=pts[0];
+    pts.forEach(function(q){if(Math.abs(q.x-sx)<Math.abs(best.x-sx))best=q;});
+    xh.setAttribute('x1',best.x);xh.setAttribute('x2',best.x);xh.setAttribute('visibility','visible');
+    var st=best.st;pgShowTip('<b>'+pgFmtD(st.d)+'</b>'+pgEsc(st.h?st.h.tipo:'Admissão')+'<br>'+pgBRL(st.sal)+(st.h&&st.h.cargoNovo?'<br>'+pgEsc(st.h.cargoNovo):''),r.left+best.x*(r.width/W),ev.clientY);
+  });
+  hit.addEventListener('pointerleave',function(){pgHideTip();xh.setAttribute('visibility','hidden');});
+}
+</script>
 </body>
 </html>
