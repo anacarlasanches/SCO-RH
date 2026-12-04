@@ -749,6 +749,7 @@ svg.pg-ch{display:block;width:100%;height:auto;overflow:visible;}
     <input id="r-busca" placeholder="Buscar funcionário..." style="min-width:160px;" oninput="renderRelatorio()"/>
     <select id="r-ordem" onchange="renderRelatorio()"><option value="alfa">A→Z Nome</option><option value="valor_desc">Maior custo</option><option value="valor_asc">Menor custo</option></select>
     <button class="btn btn-orange" onclick="abrirModalLancamento()" style="font-size:12px;padding:6px 14px;font-weight:700;">➕ Novo lançamento</button>
+    <button class="btn btn-sm" onclick="abrirFixosMes()" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;font-weight:700;" title="Lança de uma vez os valores fixos do cadastro (Unimed, odontológico...)">🔁 Lançar fixos do mês</button>
     <button class="btn btn-sm" onclick="exportarRelatorioExcel()" style="background:#1d6f42;color:#fff;border:none;font-weight:600;">📊 Excel</button>
     <button class="btn btn-sm" onclick="exportarDashboardPDF()" style="background:#dc2626;color:#fff;border:none;font-weight:600;">📄 PDF</button>
     <button class="btn btn-danger btn-sm" onclick="apagarTodosMes()" style="margin-left:auto;">🗑️ Apagar todos do período</button>
@@ -758,6 +759,25 @@ svg.pg-ch{display:block;width:100%;height:auto;overflow:visible;}
   <div class="card">
     <div class="table-wrap"><table><thead><tr><th>Funcionário</th><th>Período</th><th>Líquido</th><th>Encargos</th><th>Benefícios</th><th>Extras</th><th>Custo Total</th><th>Ações</th></tr></thead><tbody id="rel-tbody"></tbody></table></div>
     <div class="empty" id="rel-empty">Nenhum lançamento encontrado</div>
+  </div>
+</div>
+
+<!-- MODAL: LANÇAR FIXOS DO MÊS -->
+<div class="detail-overlay" id="modal-fixos" onclick="if(event.target===this)fecharFixosMes()">
+  <div class="detail-modal" style="width:860px;">
+    <div class="modal-header"><h2>🔁 Lançar fixos do mês</h2><button class="modal-close" onclick="fecharFixosMes()">✕</button></div>
+    <div style="font-size:13px;color:#555;margin-bottom:12px;">Lança os valores fixos do cadastro de cada funcionário (Funcionários → ✏️ Editar → "🔁 Lançamentos fixos mensais") no lançamento do mês escolhido. Se o item já estiver lançado no mês, o valor é <b>substituído</b>, nunca somado.</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+      <label style="font-size:13px;font-weight:600;">Mês da folha:</label>
+      <select id="fx-mes" onchange="fixosRenderPrevia()" style="padding:7px 10px;border:1px solid #d5daea;border-radius:8px;font-size:13px;"><option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option><option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option><option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select>
+      <select id="fx-ano" onchange="fixosRenderPrevia()" style="padding:7px 10px;border:1px solid #d5daea;border-radius:8px;font-size:13px;"><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select>
+    </div>
+    <div id="fx-previa"></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;">
+      <div id="fx-total" style="font-size:13px;color:#555;flex:1;"></div>
+      <button class="btn btn-outline" onclick="fecharFixosMes()">Cancelar</button>
+      <button class="btn btn-orange" id="fx-btn-lancar" onclick="fixosAplicar()">✅ Lançar selecionados</button>
+    </div>
   </div>
 </div>
 
@@ -1713,6 +1733,7 @@ function verFuncionario(id){
   const campos = [
     ['Tipo contratação', f.tipo],
     ['Salário base', 'R$ '+Number(f.salario||0).toLocaleString('pt-BR',{minimumFractionDigits:2})],
+    ['Fixos mensais', _fixosResumo(f)],
     ['Nível', f.nivel],
     ['Meta', f.meta],
     ['Data admissão', fmtData(f.admissao)],
@@ -1896,7 +1917,8 @@ ${(function(){var dias=[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5]];retur
         <div class="form-group"><label>VT Volta Ótimo (R$)</label><input type="number" step="0.01" id="ef-vt-volta-otimo" value="${f.vtVoltaOtimo||''}" placeholder="Ex: 5.20"/></div>
         <div class="form-group"><label>Valor VR/dia (R$)</label><input type="number" step="0.01" id="ef-vr-dia" value="${f.vrDia||''}" placeholder="Ex: 35.00"/></div>
       </div>
-    </div>`;
+    </div>
+    ${_fixosBlocoCadastro(f)}`;
   document.getElementById('modal-edit-func').classList.add('open');
 }
 
@@ -1916,6 +1938,8 @@ function salvarEditFunc(){
   funcionarios[idx].vtIdaOtimo=parseFloat((document.getElementById('ef-vt-ida-otimo')||{value:0}).value)||0;
   funcionarios[idx].vtVoltaOtimo=parseFloat((document.getElementById('ef-vt-volta-otimo')||{value:0}).value)||0;
   funcionarios[idx].vrDia=parseFloat((document.getElementById('ef-vr-dia')||{value:0}).value)||0;
+  // Lançamentos fixos mensais (Unimed, odontológico etc.)
+  var _fx=_fixosLerCadastro(); if(_fx) funcionarios[idx].fixos=_fx;
   campos.forEach(function(c){
     const el=document.getElementById('ef-'+c);
     if(el) funcionarios[idx][c] = c==='salario'?parseFloat(el.value)||0:el.value;
@@ -3611,6 +3635,148 @@ function renderRH(){
     demEmpty.style.display='block';
     demTbody.innerHTML='';
   }
+}
+
+// ===== LANÇAMENTOS FIXOS MENSAIS (Unimed, odontológico etc.) =====
+// Cada funcionário pode ter itens fixos (campo do lançamento + valor) no cadastro.
+// Em Lançamentos → "Lançar fixos do mês" eles entram de uma vez no lançamento do mês (substituindo, nunca somando).
+var FIXOS_SUGERIDOS=['l-plano-med','l-plano-odont','l-plano-med-dep','l-seguro'];
+var _fixosPrevia=[];
+function _fixosCampos(){ return CAMPOS.filter(function(c){ return c.id!=='l-vt'&&c.id!=='l-vr'; }); }
+function _fixosLabel(id){ var c=CAMPOS.find(function(x){return x.id===id;}); return c?c.label:id; }
+function _fixosEsc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function _fixosLinhaHTML(campo,valor){
+  return '<div class="fixo-linha" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">'
+    +'<select class="fixo-campo" style="flex:1;padding:7px;border:1px solid #d5daea;border-radius:8px;font-size:13px;">'
+    +_fixosCampos().map(function(c){return '<option value="'+c.id+'"'+(c.id===campo?' selected':'')+'>'+_fixosEsc(c.label)+'</option>';}).join('')
+    +'</select>'
+    +'<input class="fixo-valor" type="number" step="0.01" min="0" placeholder="R$ 0,00" value="'+(valor?valor:'')+'" style="width:120px;padding:7px;border:1px solid #d5daea;border-radius:8px;font-size:13px;"/>'
+    +'<button type="button" class="btn btn-sm" title="Remover" onclick="this.parentNode.remove()" style="background:#fee2e2;color:#b91c1c;border:none;">✕</button>'
+    +'</div>';
+}
+function _fixosBlocoCadastro(f){
+  var itens=(f&&f.fixos)||[];
+  return '<div style="margin-top:12px;padding:12px;background:#fff7ed;border-radius:10px;border:1px solid #fed7aa;">'
+    +'<div style="font-size:12px;font-weight:700;color:#11205b;margin-bottom:4px;">🔁 Lançamentos fixos mensais</div>'
+    +'<div style="font-size:11px;color:#888;margin-bottom:10px;">Valores que se repetem todo mês, como Unimed e odontológico Amil. Em Lançamentos, o botão "🔁 Lançar fixos do mês" lança todos de uma vez.</div>'
+    +'<div id="ef-fixos-lista">'+itens.map(function(i){return _fixosLinhaHTML(i.campo,i.valor);}).join('')+'</div>'
+    +'<button type="button" class="btn btn-sm btn-outline" onclick="fixosAddLinha()">+ Adicionar item fixo</button>'
+    +'</div>';
+}
+function fixosAddLinha(){
+  var lista=document.getElementById('ef-fixos-lista'); if(!lista) return;
+  var usados=[].slice.call(lista.querySelectorAll('.fixo-campo')).map(function(s){return s.value;});
+  var campo=FIXOS_SUGERIDOS.find(function(c){return usados.indexOf(c)<0;})||'l-outros-benef';
+  lista.insertAdjacentHTML('beforeend',_fixosLinhaHTML(campo,''));
+}
+function _fixosLerCadastro(){
+  var lista=document.getElementById('ef-fixos-lista'); if(!lista) return null;
+  var soma={},ordem=[];
+  [].slice.call(lista.querySelectorAll('.fixo-linha')).forEach(function(l){
+    var c=l.querySelector('.fixo-campo').value, v=Math.round((parseFloat(l.querySelector('.fixo-valor').value)||0)*100)/100;
+    if(!c||v<=0) return;
+    if(soma[c]===undefined){soma[c]=0;ordem.push(c);}
+    soma[c]=Math.round((soma[c]+v)*100)/100;
+  });
+  return ordem.map(function(c){return {campo:c,valor:soma[c]};});
+}
+function _fixosResumo(f){
+  var itens=(f&&f.fixos)||[]; if(!itens.length) return '';
+  return itens.map(function(i){return _fixosLabel(i.campo)+': '+fmt(i.valor);}).join(' · ');
+}
+
+// ---------- Lançar fixos do mês ----------
+function abrirFixosMes(){
+  var hoje=new Date();
+  var rm=(document.getElementById('r-mes')||{}).value, ra=(document.getElementById('r-ano')||{}).value;
+  var mes=(rm&&rm!=='all')?parseInt(rm,10):hoje.getMonth()+1;
+  var ano=parseInt(ra,10)||hoje.getFullYear();
+  var sm=document.getElementById('fx-mes'), sa=document.getElementById('fx-ano');
+  if(sm) sm.value=String(mes);
+  if(sa) sa.value=String(ano);
+  document.getElementById('modal-fixos').classList.add('open');
+  fixosRenderPrevia();
+}
+function fecharFixosMes(){ document.getElementById('modal-fixos').classList.remove('open'); }
+function _fixosMesSel(){
+  return {mes:parseInt(document.getElementById('fx-mes').value,10), ano:parseInt(document.getElementById('fx-ano').value,10)};
+}
+function fixosRenderPrevia(){
+  var sel=_fixosMesSel(), mes=sel.mes, ano=sel.ano;
+  var fimMes=new Date(ano,mes,0);
+  _fixosPrevia=[];
+  funcionarios.filter(function(f){
+    if(f.ativo===false||!(f.fixos&&f.fixos.length)) return false;
+    var adm=f.admissao?new Date(f.admissao+'T00:00:00'):null;
+    return !adm||adm<=fimMes;
+  }).sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),'pt-BR');}).forEach(function(f){
+    var ls=lancamentos.filter(function(l){return l.funcId===f.id&&l.mes===mes&&l.ano===ano;});
+    f.fixos.forEach(function(it){
+      var ja=Math.round(ls.reduce(function(a,l){return a+((l.dados&&l.dados[it.campo])||0);},0)*100)/100;
+      var sit=!ja?'novo':(Math.abs(ja-it.valor)<0.005?'igual':'diferente');
+      _fixosPrevia.push({f:f,campo:it.campo,valor:it.valor,ja:ja,sit:sit});
+    });
+  });
+  var box=document.getElementById('fx-previa');
+  if(!_fixosPrevia.length){
+    box.innerHTML='<div class="empty" style="padding:20px;">Nenhum funcionário ativo com lançamentos fixos no cadastro.<br><span style="font-size:12px;">Cadastre em Funcionários → ✏️ Editar → "🔁 Lançamentos fixos mensais".</span></div>';
+    fixosAtualizarTotal(); return;
+  }
+  var SIT={novo:['🆕 Novo','#dbeafe','#1e40af'],igual:['✅ Já lançado','#dcfce7','#166534'],diferente:['🔄 Substituir','#fef3c7','#92400e']};
+  box.innerHTML='<div class="table-wrap" style="max-height:52vh;overflow:auto;"><table><thead><tr>'
+    +'<th style="width:30px;"><input type="checkbox" id="fx-todos" checked onchange="fixosMarcarTodos(this.checked)" style="width:auto;"/></th>'
+    +'<th>Colaborador</th><th>Item</th><th style="text-align:right;">Valor fixo</th><th style="text-align:right;">Já lançado no mês</th><th>Situação</th></tr></thead><tbody>'
+    +_fixosPrevia.map(function(r,i){
+      var s=SIT[r.sit];
+      return '<tr'+(r.sit==='igual'?' style="opacity:.6;"':'')+'><td><input type="checkbox" class="fx-sel" data-i="'+i+'"'+(r.sit==='igual'?'':' checked')+' onchange="fixosAtualizarTotal()" style="width:auto;"/></td>'
+        +'<td style="font-weight:600;">'+_fixosEsc(r.f.nome)+'</td><td style="font-size:12px;">'+_fixosEsc(_fixosLabel(r.campo))+'</td>'
+        +'<td style="text-align:right;font-weight:700;">'+fmt(r.valor)+'</td>'
+        +'<td style="text-align:right;color:'+(r.ja?'#333':'#bbb')+';">'+(r.ja?fmt(r.ja):'—')+'</td>'
+        +'<td><span class="badge" style="background:'+s[1]+';color:'+s[2]+';white-space:nowrap;">'+s[0]+'</span></td></tr>';
+    }).join('')
+    +'</tbody></table></div>';
+  fixosAtualizarTotal();
+}
+function fixosMarcarTodos(v){ [].slice.call(document.querySelectorAll('#fx-previa .fx-sel')).forEach(function(c){c.checked=v;}); fixosAtualizarTotal(); }
+function _fixosSelecionados(){
+  return [].slice.call(document.querySelectorAll('#fx-previa .fx-sel')).filter(function(c){return c.checked;}).map(function(c){return _fixosPrevia[parseInt(c.dataset.i,10)];}).filter(Boolean);
+}
+function fixosAtualizarTotal(){
+  var s=_fixosSelecionados(), pessoas={}, tot=0;
+  s.forEach(function(r){pessoas[r.f.id]=1;tot+=r.valor;});
+  var el=document.getElementById('fx-total');
+  if(el) el.innerHTML=s.length?'<b>'+s.length+'</b> item(ns) de <b>'+Object.keys(pessoas).length+'</b> colaborador(es) · total <b>'+fmt(tot)+'</b>':'Nenhum item selecionado.';
+  var bt=document.getElementById('fx-btn-lancar'); if(bt) bt.disabled=!s.length;
+}
+function fixosAplicar(){
+  var s=_fixosSelecionados(); if(!s.length){toast('Selecione ao menos um item.',false);return;}
+  var sel=_fixosMesSel(), mes=sel.mes, ano=sel.ano;
+  var porFunc={}; s.forEach(function(r){(porFunc[r.f.id]=porFunc[r.f.id]||{f:r.f,itens:[]}).itens.push(r);});
+  var tag='['+new Date().toLocaleString('pt-BR')+']', criados=0, atualizados=0;
+  function recalc(l){ l.total=Object.values(l.dados||{}).reduce(function(a,b){return a+(b||0);},0); }
+  Object.keys(porFunc).forEach(function(fid){
+    var g=porFunc[fid];
+    var ls=lancamentos.filter(function(l){return l.funcId===fid&&l.mes===mes&&l.ano===ano;});
+    var alvo=ls.find(function(l){return l.obs!=='VT/VR gerado automaticamente';})||ls[0];
+    if(!alvo){
+      var dados={}; CAMPOS.forEach(function(c){dados[c.id]=0;});
+      alvo={id:'l_fix_'+fid+'_'+mes+'_'+ano,funcId:fid,funcNome:g.f.nome,mes:mes,ano:ano,dados:dados,obs:'Fixos mensais gerados automaticamente',obsExtras:'',total:0,createdAt:new Date().toISOString(),historico:[tag+' Criado (fixos mensais)']};
+      lancamentos.push(alvo); criados++;
+    } else {
+      alvo.historico=alvo.historico||[]; alvo.historico.push(tag+' Fixos mensais lançados'); atualizados++;
+    }
+    alvo.dados=alvo.dados||{};
+    g.itens.forEach(function(r){
+      // o mesmo item em outro lançamento do mês é zerado, para não contar duas vezes
+      ls.forEach(function(l){ if(l!==alvo&&l.dados&&l.dados[r.campo]){ l.dados[r.campo]=0; recalc(l); } });
+      alvo.dados[r.campo]=r.valor;
+    });
+    recalc(alvo);
+  });
+  save();
+  try{renderRelatorio();}catch(e){}
+  fecharFixosMes();
+  toast('✅ Fixos de '+MESES[mes]+'/'+ano+' lançados: '+s.length+' item(ns) · '+criados+' lançamento(s) novo(s), '+atualizados+' atualizado(s).');
 }
 
 // ===== HISTÓRICO SALARIAL =====
@@ -8116,6 +8282,7 @@ var ACOES_BLOQUEADAS_ASSISTENTE=[
   'salvarMeta','removerMeta','importarMetasPlanilha',
   'abrirModalAvaliacao','editarAvaliacao','salvarAvaliacao','excluirAvaliacao','importarAvaliacoesXLSX','importarAvaliacaoXLSX','verDetalhesAvaliacao',
   'exportarDados','exportarDadosComLog','importarDados','abrirModalLancamento','salvarLancamento','editarLancamento','openModal',
+  'abrirFixosMes','fixosAplicar',
   // Desenvolvimento — ciclos, experiência 45/90, lacunas e plano de ação: só acesso total
   'importarAvaliacoesExp','devAbrirCiclos','devSalvarCiclos','devExportarCiclo','devVerAvExp','devExcluirAvExp',
   'devNovaAcao','devAbrirAcao','devSalvarAcao','devMudarStatusAcao','devExcluirAcao','devExportarAcoes','devVerAcoesDe'
