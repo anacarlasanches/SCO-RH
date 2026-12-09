@@ -8214,45 +8214,7 @@ function devExportarAcoes(){
 function _devAlertasHTML(){
   if(ehAssistente())return '';
   var h='',hoje=_devHoje(),hISO=_isoLocal(hoje),e7=_isoLocal(_devAddDias(hoje,7));
-  // 1. Ações de PDI atrasadas ou vencendo
-  var ac=_devAcoes().filter(function(a){
-    var f=funcionarios.find(function(x){return x.id===a.funcId;});a.f=f;
-    return f&&f.ativo!==false&&_devAcaoAberta(a)&&a.prazo&&a.prazo<=e7;
-  }).sort(function(a,b){return a.prazo<b.prazo?-1:a.prazo>b.prazo?1:0;});
-  if(ac.length){
-    var nAtr=ac.filter(function(a){return a.prazo<hISO;}).length,nProx=ac.length-nAtr;
-    h+='<div class="card so-admin" style="border-left:4px solid #7c3aed;margin-bottom:14px;"><div class="card-title"><span class="dot" style="background:#7c3aed;"></span>🎯 Plano de ação do PDI — '
-      +[nAtr?nAtr+' atrasada(s)':'',nProx?nProx+' vence(m) em até 7 dias':''].filter(Boolean).join(' · ')+'</div>'
-      +ac.slice(0,10).map(function(a){
-        var atr=a.prazo<hISO;
-        return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #f1f3f9;flex-wrap:wrap;">'
-          +'<div style="flex:1;min-width:200px;"><div style="font-weight:700;font-size:13px;">'+_devH(a.f.nome)+(a.area?' <span style="font-weight:600;color:var(--sco-laranja);font-size:11px;text-transform:uppercase;">· '+_devH(a.area)+'</span>':'')+'</div>'
-          +'<div style="font-size:12px;color:#555;">'+_devH(a.acao)+'</div></div>'
-          +_devBadge(atr?'#fee2e2':'#fef3c7',atr?'#b91c1c':'#92400e',(atr?'Atrasada · ':'Vence ')+fmtData(a.prazo))
-          +'<button class="btn btn-sm btn-outline" onclick="devIrPara(\'acoes\');devAbrirAcao(\''+a.id+'\')">💬</button></div>';
-      }).join('')
-      +(ac.length>10?'<div style="font-size:12px;color:#888;padding-top:6px;">+ '+(ac.length-10)+' ação(ões)</div>':'')
-      +'<button class="btn btn-sm btn-outline" style="margin-top:10px;" onclick="devIrPara(\'acoes\')">Abrir plano de ação</button></div>';
-  }
-  // 2. Ciclo de PDI em andamento / próximo
-  var cs=devCiclos(),atual=null,prox=null;
-  cs.forEach(function(m){var j=_devCicloJanela(m);if(hoje>=j.ini&&hoje<j.fim)atual=m;if(!prox&&j.ini>hoje)prox=m;});
-  if(atual){
-    var st=_devStatusCiclo(atual),eleg=st.lista.filter(function(r){return r.sit!=='desligado';}),pend=eleg.filter(function(r){return r.sit!=='feito';});
-    if(pend.length){
-      h+='<div class="card so-admin" style="border-left:4px solid #0ea5e9;margin-bottom:14px;"><div class="card-title"><span class="dot" style="background:#0ea5e9;"></span>🔄 Ciclo de PDI '+_devCicloLabel(atual)+' — '+(eleg.length-pend.length)+' de '+eleg.length+' feitos · '+pend.length+' pendente(s)</div>'
-        +'<button class="btn btn-sm btn-outline" onclick="devIrPara(\'ciclo\')">Ver ciclo</button></div>';
-    }
-  }
-  if(prox){
-    var dias=Math.round((_devCicloJanela(prox).ini-hoje)/864e5);
-    if(dias<=15){
-      var stp=_devStatusCiclo(prox);
-      h+='<div class="card so-admin" style="border-left:4px solid #0ea5e9;margin-bottom:14px;"><div class="card-title"><span class="dot" style="background:#0ea5e9;"></span>📅 Próximo ciclo de PDI: '+_devCicloLabel(prox)+' começa em '+dias+' dia(s)</div>'
-        +'<div style="font-size:13px;color:#555;">'+stp.lista.filter(function(r){return r.sit!=='desligado';}).length+' colaborador(es) elegível(is) · '+stp.exp.length+' em experiência (ficam para o ciclo seguinte).</div>'
-        +'<button class="btn btn-sm btn-outline" style="margin-top:10px;" onclick="_devCicloSel=\''+prox+'\';devIrPara(\'ciclo\')">Ver lista</button></div>';
-    }
-  }
+  // (Plano de ação e ciclo de PDI saíram dos Alertas — acompanhar em Desenvolvimento)
   // 3. Avaliações de experiência vencidas e não recebidas (últimos 30 dias)
   var lim=_devAddDias(hoje,-30),falt=[];
   funcionarios.forEach(function(f){
