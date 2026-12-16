@@ -3985,7 +3985,7 @@ async function gerarAvaliacaoExp(funcId,tipo){
 }
 
 // ===== DOCUMENTOS DE ADMISSÃO (CLT) =====
-// Modelo Word em /modelos com os campos {{NOME}}, {{CPF}}, {{ESTADO_CIVIL}} e {{DATA_EXTENSO}}.
+// Modelo Word em /modelos com os campos {{NOME}}, {{CPF}}, {{ESTADO_CIVIL}}, {{DATA_EXTENSO}}, {{DATA}} (dd/mm/aaaa) e {{FUNCAO_SETOR}}.
 var DOC_ADMISSAO_MODELO='modelos/documentos_admissao_clt.docx';
 var _docAdmCache=null;
 var MESES_EXTENSO=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
@@ -4038,11 +4038,15 @@ async function gerarDocumentosAdmissao(funcId){
   var vazios=[];
   var cpf=String(f.cpf||'').trim(); if(!cpf){cpf='___.___.___-__';vazios.push('CPF');}
   if(!String(f.est_civil||'').trim())vazios.push('estado civil');
+  var funcSetor=[String(f.cargo||'').trim(),String(f.depto||'').trim()].filter(Boolean).join(' / ');
+  if(!funcSetor){funcSetor='______________________________';vazios.push('função/setor');}
   var valores={
     NOME:String(f.nome||'').trim(),
     CPF:cpf,
     ESTADO_CIVIL:_estadoCivilDoc(f.est_civil),
-    DATA_EXTENSO:dt.getDate()+' de '+MESES_EXTENSO[dt.getMonth()]+' de '+dt.getFullYear()
+    DATA_EXTENSO:dt.getDate()+' de '+MESES_EXTENSO[dt.getMonth()]+' de '+dt.getFullYear(),
+    DATA:('0'+dt.getDate()).slice(-2)+'/'+('0'+(dt.getMonth()+1)).slice(-2)+'/'+dt.getFullYear(),
+    FUNCAO_SETOR:funcSetor
   };
   try{
     var buf=await _carregarModeloAdmissao();
@@ -4058,7 +4062,7 @@ async function gerarDocumentosAdmissao(funcId){
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nomeArq;
     document.body.appendChild(a);a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);
-    toast('📄 Documentos de admissão gerados'+(vazios.length?' — em branco: '+vazios.join(' e ')+' (complete o cadastro)':'!'),!vazios.length);
+    toast('📄 Documentos de admissão gerados'+(vazios.length?' — em branco: '+vazios.join(', ').replace(/, ([^,]*)$/,' e $1')+' (complete o cadastro)':'!'),!vazios.length);
   }catch(e){
     if(e&&e.message==='cancelado')return;
     console.error(e);toast('Erro ao gerar os documentos: '+e.message,false);
