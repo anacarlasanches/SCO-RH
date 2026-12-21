@@ -10269,14 +10269,14 @@ function lancarCartoesVTVR(){
 
 async function excluirLancamentoCartoes(dataCompra, mesRef, anoRef){
   // mesRef/anoRef = mês da folha em que a recarga foi lançada
+  var hx=getHistoricoCartoes().find(function(x){return x.dataCompra===dataCompra;});
   if(mesRef===undefined||anoRef===undefined){
-    var hx=getHistoricoCartoes().find(function(x){return x.dataCompra===dataCompra;});
     if(!hx){toast('Recarga não encontrada.',false);return;}
     mesRef=hx.mes; anoRef=hx.ano;
   }
   var mes = parseInt(mesRef);
   var ano = parseInt(anoRef);
-  var rx=_cartoesRefDaFolha(mes,ano);
+  var rx=hx?_cartoesRefDe(hx):_cartoesRefDaFolha(mes,ano);
   if(!confirm('Excluir a recarga de '+MESES_CART[rx.mes]+'/'+rx.ano+' (compra '+String(dataCompra).split('-').reverse().join('/')+')?\n\nOs lançamentos automáticos de cartões da folha de '+MESES_CART[mes]+'/'+ano+' também serão removidos.')) return;
   var idsRemover = [];
   lancamentos.forEach(function(l){
@@ -10296,6 +10296,7 @@ async function excluirLancamentoCartoes(dataCompra, mesRef, anoRef){
 // Mês de referência = mês de uso do VT; o lançamento vai para a folha do mês anterior (mês da compra)
 var MESES_CART=['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 function _cartoesRefDaFolha(mes,ano){ mes=parseInt(mes); ano=parseInt(ano); return mes===12?{mes:1,ano:ano+1}:{mes:mes+1,ano:ano}; }
+function _cartoesRefDe(h){ return (h&&h.refMes&&h.refAno)?{mes:parseInt(h.refMes),ano:parseInt(h.refAno)}:_cartoesRefDaFolha(h.mes,h.ano); }
 function _cartoesGarantirAno(ano){
   var sel=document.getElementById('cartoes-ano-ref'); if(!sel) return;
   if(![].some.call(sel.options,function(o){return parseInt(o.value)===ano;})){
@@ -10323,7 +10324,7 @@ function editarLancamentoCartoes(dataCompra){
   var h=getHistoricoCartoes().find(function(x){return x.dataCompra===dataCompra;});
   sidebarGoTo('vt-vr', document.querySelector('[data-page="vt-vr"]'));
   document.getElementById('cartoes-data-compra').value = dataCompra;
-  if(h){ var r=_cartoesRefDaFolha(h.mes,h.ano); _cartoesDefinirRef(r.mes,r.ano); }
+  if(h){ var r=_cartoesRefDe(h); _cartoesDefinirRef(r.mes,r.ano); }
   calcularCartoes();
   toast('Confira o mês de referência, ajuste os saldos e lance novamente para atualizar.');
 }
@@ -10339,16 +10340,45 @@ function renderHistoricoCartoes(){
       if(d.bhbus) tTotal+=d.bhbus.recarga||0;
       if(d.otimo) tTotal+=d.otimo.recarga||0;
     });
-    var ref=_cartoesRefDaFolha(h.mes,h.ano);
-    return '<div style="background:#fff;border:1px solid #e2e6f0;border-radius:10px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;">'
-      +'<div><div style="font-size:13px;font-weight:700;color:#11205b;">Recarga de '+MESES_CART[ref.mes]+'/'+ref.ano+' <span style="font-weight:400;color:#555;">(compra '+String(h.dataCompra).split('-').reverse().join('/')+')</span></div>'
+    var ref=_cartoesRefDe(h), corr=!!h.refMes, dc=String(h.dataCompra);
+    var optM=MESES_CART.slice(1).map(function(n,i){return '<option value="'+(i+1)+'"'+(ref.mes===i+1?' selected':'')+'>'+n+'</option>';}).join('');
+    var a0=parseInt(dc.slice(0,4))||ref.ano, optA=[a0-1,a0,a0+1].map(function(a){return '<option value="'+a+'"'+(ref.ano===a?' selected':'')+'>'+a+'</option>';}).join('');
+    var sSel='padding:4px 6px;border:1px solid #d5daea;border-radius:6px;font-size:12px;';
+    return '<div style="background:#fff;border:1px solid #e2e6f0;border-radius:10px;padding:10px 14px;margin-bottom:8px;">'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">'
+      +'<div><div style="font-size:13px;font-weight:700;color:#11205b;">Recarga de '+MESES_CART[ref.mes]+'/'+ref.ano+' <span style="font-weight:400;color:#555;">(compra '+dc.split('-').reverse().join('/')+')</span>'
+        +(corr?' <span style="font-size:10px;font-weight:600;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:1px 7px;">mês corrigido</span>':'')+'</div>'
       +'<div style="font-size:11px;color:#888;">Lançado em '+new Date(h.lancadoEm).toLocaleDateString('pt-BR')+' · na folha de '+MESES_CART[h.mes]+'/'+h.ano+'</div></div>'
       +'<div style="display:flex;gap:8px;align-items:center;">'
       +'<span style="font-size:12px;">Total: <strong>'+fmtMoeda(tTotal)+'</strong></span>'
-      +'<button onclick="editarLancamentoCartoes(\''+h.dataCompra+'\')" style="background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:3px 8px;cursor:pointer;font-size:11px;color:#92400e;">Editar</button>'
-      +'<button onclick="excluirLancamentoCartoes(\''+h.dataCompra+'\','+h.mes+','+h.ano+')" style="background:#fee2e2;border:1px solid #dc2626;border-radius:6px;padding:3px 8px;cursor:pointer;font-size:11px;color:#dc2626;">Excluir</button>'
-      +'</div></div>';
+      +'<button onclick="cartoesCorrigirMes(\''+dc+'\')" title="Corrigir só o mês de referência mostrado (não mexe nos valores nem nos lançamentos)" style="background:#eff6ff;border:1px solid #93c5fd;border-radius:6px;padding:3px 8px;cursor:pointer;font-size:11px;color:#1d4ed8;">Corrigir mês</button>'
+      +'<button onclick="editarLancamentoCartoes(\''+dc+'\')" style="background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:3px 8px;cursor:pointer;font-size:11px;color:#92400e;">Editar</button>'
+      +'<button onclick="excluirLancamentoCartoes(\''+dc+'\','+h.mes+','+h.ano+')" style="background:#fee2e2;border:1px solid #dc2626;border-radius:6px;padding:3px 8px;cursor:pointer;font-size:11px;color:#dc2626;">Excluir</button>'
+      +'</div></div>'
+      +'<div id="cart-corr-'+dc+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #e2e6f0;font-size:12px;align-items:center;gap:8px;flex-wrap:wrap;">'
+        +'<span style="color:#11205b;font-weight:600;">Esta recarga é de:</span>'
+        +'<select id="cart-corr-mes-'+dc+'" style="'+sSel+'">'+optM+'</select>'
+        +'<select id="cart-corr-ano-'+dc+'" style="'+sSel+'">'+optA+'</select>'
+        +'<button class="btn btn-sm btn-primary" onclick="cartoesSalvarMes(\''+dc+'\')">Salvar</button>'
+        +'<button class="btn btn-sm btn-outline" onclick="cartoesCorrigirMes(\''+dc+'\')">Cancelar</button>'
+        +'<span style="color:#888;font-size:11px;">Muda só o nome mostrado aqui. Valores e lançamentos continuam como estão (folha de '+MESES_CART[h.mes]+'/'+h.ano+').</span>'
+      +'</div>'
+      +'</div>';
   }).join('');
+}
+function cartoesCorrigirMes(dataCompra){
+  var el=document.getElementById('cart-corr-'+dataCompra); if(!el) return;
+  el.style.display=el.style.display==='flex'?'none':'flex';
+}
+function cartoesSalvarMes(dataCompra){
+  var hist=getHistoricoCartoes(), h=hist.find(function(x){return x.dataCompra===dataCompra;}); if(!h) return;
+  var m=parseInt(document.getElementById('cart-corr-mes-'+dataCompra).value), a=parseInt(document.getElementById('cart-corr-ano-'+dataCompra).value);
+  var auto=_cartoesRefDaFolha(h.mes,h.ano);
+  if(m===auto.mes&&a===auto.ano){ delete h.refMes; delete h.refAno; } else { h.refMes=m; h.refAno=a; }
+  h.label=MESES_CART[m]+'/'+a+' (compra '+String(dataCompra).split('-').reverse().join('/')+')';
+  saveHistoricoCartoes(hist);
+  renderHistoricoCartoes();
+  toast('✅ Mês da recarga corrigido para '+MESES_CART[m]+'/'+a+'.');
 }
 
 async function carregarCartoesDoSupabase(){
