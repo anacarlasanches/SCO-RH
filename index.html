@@ -3961,10 +3961,19 @@ function limparHistorico(){
 }
 
 // ===== ALERTAS =====
-// ===== FORMULÁRIOS DE AVALIAÇÃO DE EXPERIÊNCIA (45 e 90 dias) =====
+// ===== FORMULÁRIOS DE AVALIAÇÃO DE EXPERIÊNCIA (1ª avaliação: 30 ou 45 dias; 2ª: 90 dias) =====
 // Os modelos ficam na pasta /modelos do repositório. Só as células de dados são alteradas:
 // formatação, logo e listas de opções do modelo continuam iguais.
+// Regra da experiência: admitidos a partir de 01/01/2027 → 30+60 (1ª avaliação aos 30 dias);
+// admitidos antes → 45+45 (1ª avaliação aos 45 dias). A 2ª avaliação é sempre aos 90 dias.
+// Internamente a 1ª avaliação continua com a chave '45' (para não mexer nos registros já salvos).
+var EXP_INICIO_30_60=new Date(2027,0,1);
+function _expDias1(f){ var d=_dataLocal(f&&f.admissao); return d&&d>=EXP_INICIO_30_60?30:45; }
+function _expDiasDe(f,tipo){ return tipo==='45'?_expDias1(f):parseInt(tipo,10); }
+function _expRotulo(f,tipo){ return _expDiasDe(f,tipo)+' dias'; }
+function _expRegime(f){ return _expDias1(f)===30?'30+60':'45+45'; }
 var EXP_MODELOS={
+  '30':{arquivo:'modelos/avaliacao_exp_30.xlsx',campos:{nome:'B2',funcao:'B3',setor:'B4',admissao:'D2',venc:'D3'}},
   '45':{arquivo:'modelos/avaliacao_exp_45.xlsx',campos:{nome:'B2',funcao:'B3',setor:'B4',admissao:'D2',venc:'D3'}},
   '90':{arquivo:'modelos/avaliacao_exp_90.xlsx',campos:{nome:'C2',funcao:'C3',setor:'C4',admissao:'E2',venc:'E3'}}
 };
@@ -4011,14 +4020,15 @@ async function gerarAvaliacaoExp(funcId,tipo){
   var adm=_dataLocal(f.admissao);
   if(!adm){toast('Funcionário sem data de admissão válida.',false);return;}
   // O dia da admissão conta como 1º dia do contrato
-  var venc=new Date(adm);venc.setDate(venc.getDate()+parseInt(tipo)-1);
+  var dias=_expDiasDe(f,String(tipo)), modelo=String(dias);
+  var venc=new Date(adm);venc.setDate(venc.getDate()+dias-1);
   try{
-    var buf=await _carregarModeloExp(tipo);
+    var buf=await _carregarModeloExp(modelo);
     var cfb=XLSX.CFB.read(new Uint8Array(buf),{type:'array'});
     var ent=XLSX.CFB.find(cfb,'/xl/worksheets/sheet1.xml');
     if(!ent)throw new Error('Planilha não encontrada no modelo');
     var xml=new TextDecoder('utf-8').decode(ent.content);
-    var c=EXP_MODELOS[tipo].campos;
+    var c=EXP_MODELOS[modelo].campos;
     xml=_setCelulaXml(xml,c.nome,f.nome||'');
     xml=_setCelulaXml(xml,c.funcao,f.cargo||'');
     xml=_setCelulaXml(xml,c.setor,f.depto||'');
@@ -4028,11 +4038,11 @@ async function gerarAvaliacaoExp(funcId,tipo){
     ent.size=ent.content.length;
     var out=XLSX.CFB.write(cfb,{fileType:'zip',type:'array'});
     var blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    var nomeArq='Avaliacao_Experiencia_'+tipo+'_dias_'+(f.nome||'').trim().replace(/\s+/g,'_').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_]/g,'')+'.xlsx';
+    var nomeArq='Avaliacao_Experiencia_'+dias+'_dias_'+(f.nome||'').trim().replace(/\s+/g,'_').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_]/g,'')+'.xlsx';
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nomeArq;
     document.body.appendChild(a);a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);
-    toast('📄 Avaliação de '+tipo+' dias gerada para '+f.nome.split(' ')[0]+'!');
+    toast('📄 Avaliação de '+dias+' dias gerada para '+f.nome.split(' ')[0]+'!');
   }catch(e){
     if(e&&e.message==='cancelado')return;
     console.error(e);toast('Erro ao gerar a avaliação: '+e.message,false);
@@ -4190,16 +4200,17 @@ function renderAlertas(){
   if(!ehAssistente()){ try{ html+=_devAlertasHTML(); }catch(e){ console.warn('Alertas do desenvolvimento:',e); } }
   var _temOutrosAlertas = html.length>0;
 
-  // 1. Vencimento de experiência (45 e 90 dias)
+  // 1. Vencimento de experiência (1ª: 30 ou 45 dias, conforme a admissão; 2ª: 90 dias)
   const alertasExp = [];
   funcionarios.filter(function(f){return f.ativo!==false && f.admissao && (f.tipo||'CLT').toUpperCase()==='CLT';}).forEach(function(f){
     const adm = new Date(f.admissao);
-    const d45 = new Date(adm); d45.setDate(d45.getDate()+45);
+    const dias1 = _expDias1(f);
+    const d45 = new Date(adm); d45.setDate(d45.getDate()+dias1);
     const d90 = new Date(adm); d90.setDate(d90.getDate()+90);
     const diff45 = Math.ceil((d45-hoje)/(1000*60*60*24));
     const diff90 = Math.ceil((d90-hoje)/(1000*60*60*24));
     if(diff45 >= 0 && diff45 <= 15){
-      alertasExp.push({f, tipo:'45 dias', data:d45, diff:diff45});
+      alertasExp.push({f, tipo:dias1+' dias', data:d45, diff:diff45});
     } else if(diff90 >= 0 && diff90 <= 15){
       alertasExp.push({f, tipo:'90 dias', data:d90, diff:diff90});
     }
@@ -4216,12 +4227,12 @@ function renderAlertas(){
         +'<div class="avatar" style="background:'+avatarColor(fi)+';width:36px;height:36px;flex-shrink:0;">'+initials(a.f.nome)+'</div>'
         +'<div style="flex:1;">'
         +'<div style="font-weight:700;font-size:13px;color:var(--sco-azul)">'+a.f.nome+'</div>'
-        +'<div style="font-size:11px;color:#888;">'+a.f.cargo+' • Experiência '+a.tipo+'</div>'
+        +'<div style="font-size:11px;color:#888;">'+a.f.cargo+' • Experiência '+a.tipo+' <span style="color:#aaa;">('+_expRegime(a.f)+')</span></div>'
         +'<div style="font-size:12px;font-weight:700;color:'+cor+';margin-top:3px;">'
         +(a.diff===0?'⚠️ Vence HOJE!':a.diff===1?'⚠️ Vence amanhã!':'Vence em '+a.diff+' dias — '+a.data.toLocaleDateString('pt-BR'))
         +'</div>'
         +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'
-        +['45','90'].map(function(t){var atual=a.tipo===t+' dias';return '<button class="btn btn-sm '+(atual?'btn-orange':'')+'" style="font-size:11px;'+(atual?'':'background:#fff;border:1px solid #d5daea;color:#555;')+'" onclick="gerarAvaliacaoExp(\''+a.f.id+'\',\''+t+'\')">📄 Avaliação '+t+' dias</button>';}).join('')
+        +['45','90'].map(function(t){var atual=a.tipo===_expRotulo(a.f,t);return '<button class="btn btn-sm '+(atual?'btn-orange':'')+'" style="font-size:11px;'+(atual?'':'background:#fff;border:1px solid #d5daea;color:#555;')+'" onclick="gerarAvaliacaoExp(\''+a.f.id+'\',\''+t+'\')">📄 Avaliação '+_expRotulo(a.f,t)+'</button>';}).join('')
         +'</div>'+(ehAssistente()?'':_devChipsRecebidas(a.f))+'</div></div>';
     });
     html += '</div></div>';
@@ -7945,7 +7956,7 @@ function _devMapaCelulas(ws){
   return cm;
 }
 function _devLeitor(cm){
-  var ROT=['NOME DO FUNCIONARIO','DATA DE ADMISSAO','FUNCAO','DATA 45 DIAS EXPERIENCIA','DATA 90 DIAS EXPERIENCIA','SETOR','GESTOR','GESTOR:','DATA AVALIACAO:','MEDIA:','NOTA:','APROVACAO 45 DIAS:'];
+  var ROT=['NOME DO FUNCIONARIO','DATA DE ADMISSAO','FUNCAO','DATA 45 DIAS EXPERIENCIA','DATA 30 DIAS EXPERIENCIA','DATA 90 DIAS EXPERIENCIA','SETOR','GESTOR','GESTOR:','DATA AVALIACAO:','MEDIA:','NOTA:','APROVACAO 45 DIAS:','APROVACAO 30 DIAS:'];
   function linhas(){return Object.keys(cm).filter(function(k){return k!=='_maxC';}).map(Number).sort(function(a,b){return a-b;});}
   function procura(teste){
     var ls=linhas();
@@ -7971,7 +7982,8 @@ function _devTipoExp(ws){
     if(k.charAt(0)==='!')return false;
     var c=ws[k];if(!c||typeof c.v!=='string')return false;
     var n=normTxt(c.v);
-    if(n==='DATA 45 DIAS EXPERIENCIA'||n.indexOf('APROVACAO 45 DIAS')===0){t='45';return true;}
+    // a 1ª avaliação (30 ou 45 dias) é guardada com a chave '45'
+    if(n==='DATA 45 DIAS EXPERIENCIA'||n.indexOf('APROVACAO 45 DIAS')===0||n==='DATA 30 DIAS EXPERIENCIA'||n.indexOf('APROVACAO 30 DIAS')===0){t='45';return true;}
     if(n==='DATA 90 DIAS EXPERIENCIA'){t='90';return true;}
     return false;
   });
@@ -7990,7 +8002,7 @@ function _devParse45(ws){
   });
   var cons='',pc=L.acha('CONSIDERAÇÕES GERAIS');
   if(pc){Object.keys(cm[pc.r]).map(Number).sort(function(a,b){return a-b;}).forEach(function(c){if(c>pc.c)cons+=(cons?' ':'')+L.txt(cm[pc.r][c]);});}
-  var apr=normTxt(L.valorApos('APROVAÇÃO 45 DIAS:'));
+  var apr=normTxt(L.valorApos('APROVAÇÃO 45 DIAS:')||L.valorApos('APROVAÇÃO 30 DIAS:'));
   var aprov=apr.indexOf('NAO APROVADO')>=0?'nao_aprovado':(apr.indexOf('APROVADO')>=0?'aprovado':'');
   var res={positivo:0,atencao:0,critico:0};
   itens.forEach(function(x){if(res[x.nivel]!==undefined)res[x.nivel]++;});
@@ -8024,10 +8036,10 @@ async function importarAvaliacoesExp(files){
       var wb=XLSX.read(buf,{type:'array',cellDates:true,cellFormula:false});
       var ws=null,tipo=null;
       wb.SheetNames.some(function(n){var w=wb.Sheets[n],t=_devTipoExp(w);if(t){ws=w;tipo=t;return true;}return false;});
-      if(!ws){ignor.push(file.name+' (não é avaliação de 45/90 dias)');continue;}
+      if(!ws){ignor.push(file.name+' (não é avaliação de experiência)');continue;}
       var d=tipo==='45'?_devParse45(ws):_devParse90(ws);
       if(!d.nome){ignor.push(file.name+' (sem nome)');continue;}
-      if(d.vazia){ignor.push(d.nome+' — '+tipo+' dias (sem respostas)');continue;}
+      if(d.vazia){ignor.push(d.nome+' — '+(tipo==='45'?'1ª avaliação':'90 dias')+' (sem respostas)');continue;}
       var f=findFuncByNome(d.nome);
       if(!f){naoEnc.push(d.nome);continue;}
       var id=f.id+'_'+tipo;
@@ -8036,7 +8048,7 @@ async function importarAvaliacoesExp(files){
       var reg=Object.assign({id:id,funcId:f.id,tipo:tipo,arquivo:file.name,recebidoEm:new Date().toISOString(),importadoPor:_emailAtual},d,{nomePlanilha:d.nome});
       delete reg.nome;delete reg.vazia;
       mud[id]=reg;
-      ok.push(f.nome+' ('+tipo+' dias)');
+      ok.push(f.nome+' ('+_expRotulo(f,tipo)+')');
     }catch(err){console.error(err);ignor.push(file.name+' (erro: '+err.message+')');}
   }
   ['dev-exp-input','av-xlsx-input'].forEach(function(x){var e=document.getElementById(x);if(e)e.value='';});
@@ -8052,7 +8064,7 @@ async function importarAvaliacoesExp(files){
 }
 function _devExpEstado(f,tipo){
   var ev=_devGet('avaliacoes_experiencia',{})[f.id+'_'+tipo]||null;
-  var adm=_dataLocal(f.admissao),venc=adm?_devAddDias(adm,parseInt(tipo,10)-1):null;
+  var adm=_dataLocal(f.admissao),venc=adm?_devAddDias(adm,_expDiasDe(f,tipo)-1):null;
   var r={ev:ev,venc:venc};
   if(ev){
     if(tipo==='45'){
@@ -8077,7 +8089,7 @@ function _devExpChip(f,tipo){
   return _devBadge(e.bg,e.c,(e.ic?e.ic+' ':'')+_devH(e.texto));
 }
 function _devChipsRecebidas(f){
-  var out=['45','90'].map(function(t){var e=_devExpEstado(f,t);return e.ev?_devBadge(e.bg,e.c,e.ic+' '+t+' dias: '+_devH(e.texto)):'';}).filter(Boolean);
+  var out=['45','90'].map(function(t){var e=_devExpEstado(f,t);return e.ev?_devBadge(e.bg,e.c,e.ic+' '+_expRotulo(f,t)+': '+_devH(e.texto)):'';}).filter(Boolean);
   return out.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">'+out.join('')+'</div>':'';
 }
 
@@ -8200,7 +8212,7 @@ function renderDevCiclo(){
     +_devMetric('👥 Elegíveis',eleg.length,'Ativos fora da experiência')
     +_devMetric('✅ PDIs feitos',feitos.length,pct+'% do ciclo','#16a34a')
     +_devMetric(labPend,pend,'',pend?(st.fase==='encerrado'?'#dc2626':'#f59e0b'):'#16a34a')
-    +_devMetric('🧭 Em experiência',exp.length,'ver na aba Experiência 45/90 →','#6366f1',"switchDevTab('exp')")
+    +_devMetric('🧭 Em experiência',exp.length,'ver na aba Experiência →','#6366f1',"switchDevTab('exp')")
     +_devMetric('🎯 Média do ciclo',_devNum(media),notas.length?notas.length+' PDI(s)':'',media===null?'':(media>=8?'#16a34a':media>=7.5?'#3b82f6':media>=6?'#f59e0b':'#dc2626'))
     +'</div>'
     +'<div style="height:8px;background:#f1f3f9;border-radius:6px;overflow:hidden;margin:-6px 0 8px;"><div style="height:8px;width:'+pct+'%;background:#16a34a;"></div></div>'
@@ -8286,7 +8298,7 @@ function devExportarCiclo(){
   toast('✅ Excel exportado!');
 }
 
-// ---------- Aba: Experiência 45/90 ----------
+// ---------- Aba: Experiência (1ª avaliação 30/45 dias + 90 dias) ----------
 function renderDevExp(){
   if(ehAssistente())return;
   var box=document.getElementById('dev-exp-conteudo');if(!box)return;
@@ -8312,21 +8324,21 @@ function renderDevExp(){
   var med90=m90.length?m90.reduce(function(a,b){return a+b;},0)/m90.length:null;
   var h='<div class="metrics-grid">'
     +_devMetric('🧭 Em experiência agora',emExp,'')
-    +_devMetric('📄 45 dias recebidas',rec45+' de '+esp45.length,esp45.length-rec45?(esp45.length-rec45)+' vencida(s) sem avaliação':'',esp45.length-rec45?'#dc2626':'#16a34a')
+    +_devMetric('📄 1ª avaliação recebidas',rec45+' de '+esp45.length,esp45.length-rec45?(esp45.length-rec45)+' vencida(s) sem avaliação':'',esp45.length-rec45?'#dc2626':'#16a34a')
     +_devMetric('📄 90 dias recebidas',rec90+' de '+esp90.length,esp90.length-rec90?(esp90.length-rec90)+' vencida(s) sem avaliação':'',esp90.length-rec90?'#dc2626':'#16a34a')
-    +_devMetric('❌ Não aprovados (45)',reprov,'',reprov?'#dc2626':'')
+    +_devMetric('❌ Não aprovados (1ª aval.)',reprov,'',reprov?'#dc2626':'')
     +_devMetric('🎯 Média 90 dias',_devNum(med90),'Fit cultural (valores CLIENT)')
     +'</div>'
-    +'<div class="info-box">📥 Importe as planilhas de 45 e 90 dias preenchidas pelos gestores (as mesmas geradas em Alertas). O sistema reconhece o tipo e o colaborador pelo nome. Na de 45 dias, cada resposta vira <b>positivo</b>, <b>atenção</b> ou <b>crítico</b>.</div>';
+    +'<div class="info-box">📥 Importe as planilhas preenchidas pelos gestores (as mesmas geradas em Alertas). O sistema reconhece o tipo e o colaborador pelo nome. Admitidos até 31/12/2026 seguem <b>45+45</b>; a partir de 01/01/2027, <b>30+60</b> (1ª avaliação aos 30 dias). Na 1ª avaliação, cada resposta vira <b>positivo</b>, <b>atenção</b> ou <b>crítico</b>.</div>';
   if(!lista.length){h+='<div class="card"><div class="empty">Ninguém em experiência para os filtros selecionados.</div></div>';box.innerHTML=h;return;}
-  h+='<div class="card"><div class="table-wrap"><table><thead><tr><th>Colaborador</th><th>Admissão</th><th>Avaliação 45 dias</th><th>Avaliação 90 dias</th><th>Situação</th><th></th></tr></thead><tbody>';
+  h+='<div class="card"><div class="table-wrap"><table><thead><tr><th>Colaborador</th><th>Admissão</th><th>1ª avaliação</th><th>Avaliação 90 dias</th><th>Situação</th><th></th></tr></thead><tbody>';
   lista.forEach(function(r){
     var sit;
     if(r.f.ativo===false)sit=_devBadge('#f1f5f9','#64748b','⚪ Desligado');
     else if(r.fim&&r.fim>=hoje){var d=Math.round((r.fim-hoje)/864e5);sit=_devBadge('#e0e7ff','#3730a3','🧭 Em experiência')+'<div style="font-size:11px;color:#888;margin-top:3px;">'+(d===0?'termina hoje':'faltam '+d+' dia(s)')+' · 1º PDI: '+_devCicloLabel(_devPrimeiroCicloApos(r.fim))+'</div>';}
     else sit=_devBadge('#dcfce7','#166534','✓ Experiência concluída')+(r.fim?'<div style="font-size:11px;color:#888;margin-top:3px;">1º PDI: '+_devCicloLabel(_devPrimeiroCicloApos(r.fim))+'</div>':'');
-    h+='<tr><td>'+_devPessoa(r.f,_devH((r.f.cargo||'')+' · '+_devSetor(r.f)))+'</td><td>'+fmtData(r.f.admissao)+'</td>'
-      +'<td>'+_devExpChip(r.f,'45')+'</td><td>'+_devExpChip(r.f,'90')+'</td><td>'+sit+'</td>'
+    h+='<tr><td>'+_devPessoa(r.f,_devH((r.f.cargo||'')+' · '+_devSetor(r.f)))+'</td><td>'+fmtData(r.f.admissao)+'<div style="font-size:10px;color:#888;margin-top:2px;">experiência '+_expRegime(r.f)+'</div></td>'
+      +'<td><div style="font-size:10px;color:#888;margin-bottom:2px;">'+_expRotulo(r.f,'45')+'</div>'+_devExpChip(r.f,'45')+'</td><td>'+_devExpChip(r.f,'90')+'</td><td>'+sit+'</td>'
       +'<td>'+((r.e45.ev||r.e90.ev)?'<button class="btn btn-sm btn-outline" title="Ver avaliações" onclick="devVerAvExp(\''+r.f.id+'\')">👁️</button>':'')+'</td></tr>';
   });
   h+='</tbody></table></div></div>';
@@ -8337,7 +8349,7 @@ function devVerAvExp(fid){
   var f=funcionarios.find(function(x){return x.id===fid;});if(!f)return;
   var e45=_devExpEstado(f,'45'),e90=_devExpEstado(f,'90');
   var h='<div style="font-size:13px;color:#555;margin-bottom:14px;"><b>'+_devH(f.nome)+'</b> · '+_devH(f.cargo||'')+' · '+_devH(_devSetor(f))+'<br>Admissão: '+fmtData(f.admissao)+(e90.venc?' · Fim da experiência: '+_fmtBR(e90.venc):'')+'</div>';
-  h+='<div style="font-weight:700;color:var(--sco-azul);margin:6px 0 8px;">📄 Avaliação de 45 dias '+(e45.ev?_devExpChip(f,'45'):'')+'</div>';
+  h+='<div style="font-weight:700;color:var(--sco-azul);margin:6px 0 8px;">📄 Avaliação de '+_expRotulo(f,'45')+' <span style="font-weight:400;font-size:11px;color:#888;">(experiência '+_expRegime(f)+')</span> '+(e45.ev?_devExpChip(f,'45'):'')+'</div>';
   if(!e45.ev)h+='<div style="color:#bbb;font-size:13px;margin-bottom:12px;">Ainda não importada.</div>';
   else{
     var a=e45.ev;
@@ -8826,7 +8838,7 @@ function _devAlertasHTML(){
   if(falt.length){
     falt.sort(function(a,b){return a.venc-b.venc;});
     h+='<div class="card so-admin" style="border-left:4px solid #6366f1;margin-bottom:14px;"><div class="card-title"><span class="dot" style="background:#6366f1;"></span>📄 Avaliações de experiência vencidas e ainda não importadas — '+falt.length+'</div>'
-      +falt.map(function(x){return '<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #f1f3f9;flex-wrap:wrap;"><div style="flex:1;min-width:180px;font-size:13px;"><b>'+_devH(x.f.nome)+'</b> · '+x.t+' dias</div>'+_devBadge('#fee2e2','#b91c1c','venceu '+_fmtBR(x.venc))+'</div>';}).join('')
+      +falt.map(function(x){return '<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #f1f3f9;flex-wrap:wrap;"><div style="flex:1;min-width:180px;font-size:13px;"><b>'+_devH(x.f.nome)+'</b> · '+_expRotulo(x.f,x.t)+'</div>'+_devBadge('#fee2e2','#b91c1c','venceu '+_fmtBR(x.venc))+'</div>';}).join('')
       +'<button class="btn btn-sm btn-outline" style="margin-top:10px;" onclick="devIrPara(\'exp\')">Importar avaliações</button></div>';
   }
   return h;
@@ -10446,7 +10458,7 @@ setTimeout(function(){
   <div style="display:flex;border-bottom:2px solid #e2e6f0;margin-bottom:20px;gap:0;overflow-x:auto;">
     <button id="dev-tab-pdi" class="so-admin" onclick="switchDevTab('pdi')" style="padding:10px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--sco-azul);border-bottom:3px solid var(--sco-laranja);margin-bottom:-2px;white-space:nowrap;flex-shrink:0;">📋 Avaliações / PDI</button>
     <button id="dev-tab-ciclo" class="so-admin" onclick="switchDevTab('ciclo')" style="padding:10px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;flex-shrink:0;">🔄 Ciclos de PDI</button>
-    <button id="dev-tab-exp" class="so-admin" onclick="switchDevTab('exp')" style="padding:10px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;flex-shrink:0;">🧭 Experiência 45/90</button>
+    <button id="dev-tab-exp" class="so-admin" onclick="switchDevTab('exp')" style="padding:10px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;flex-shrink:0;">🧭 Experiência</button>
     <button id="dev-tab-lacunas" class="so-admin" onclick="switchDevTab('lacunas')" style="padding:10px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;flex-shrink:0;">🗺️ Mapa de Lacunas</button>
     <button id="dev-tab-acoes" class="so-admin" onclick="switchDevTab('acoes')" style="padding:10px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;flex-shrink:0;">✅ Plano de Ação</button>
     <button id="dev-tab-trei" onclick="switchDevTab('trei')" style="padding:10px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;flex-shrink:0;">🎓 Treinamentos</button>
@@ -10548,7 +10560,7 @@ setTimeout(function(){
     <div class="filter-bar">
       <select id="dev-exp-filtro" onchange="renderDevExp()" style="padding:7px 10px;border:1px solid #d5daea;border-radius:8px;font-size:13px;"><option value="recentes">🧭 Em experiência e recém-concluídos</option><option value="todos">📚 Todos (último ano ou com avaliação)</option></select>
       <select id="dev-exp-depto" onchange="renderDevExp()" style="padding:7px 10px;border:1px solid #d5daea;border-radius:8px;font-size:13px;"><option value="">🏢 Todos os setores</option></select>
-      <button class="btn btn-primary" style="background:#6366f1;" onclick="document.getElementById('dev-exp-input').click()">📥 Importar avaliações 45/90</button>
+      <button class="btn btn-primary" style="background:#6366f1;" onclick="document.getElementById('dev-exp-input').click()">📥 Importar avaliações de experiência</button>
       <input type="file" id="dev-exp-input" accept=".xlsx" multiple style="display:none;" onchange="importarAvaliacoesExp(this.files)"/>
     </div>
     <div id="dev-exp-conteudo"></div>
