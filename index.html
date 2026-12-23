@@ -341,6 +341,7 @@ svg.pg-ch{display:block;width:100%;height:auto;overflow:visible;}
       <div class="sidebar-item" onclick="sidebarGoTo('perfil-equipe', this)" data-page="perfil-equipe"><span class="s-icon">👥</span><span class="s-label">Perfil da Equipe</span></div>
       <div class="so-admin sidebar-item" onclick="sidebarGoTo('relatorios', this)" data-page="relatorios"><span class="s-icon">📊</span><span class="s-label">Relatórios</span></div>
       <div class="sidebar-item" onclick="sidebarGoTo('avaliacoes', this)" data-page="avaliacoes"><span class="s-icon">🌱</span><span class="s-label">Desenvolvimento</span></div>
+      <div class="so-admin sidebar-item" onclick="sidebarGoTo('clima', this)" data-page="clima"><span class="s-icon">💬</span><span class="s-label">Pesquisa de Clima</span></div>
       <div class="so-admin sidebar-item" onclick="sidebarGoTo('importacoes', this)" data-page="importacoes"><span class="s-icon">📥</span><span class="s-label">Importações</span></div>
     </div>
     <div id="sidebar-footer">
@@ -786,6 +787,44 @@ svg.pg-ch{display:block;width:100%;height:auto;overflow:visible;}
   <div class="detail-modal" style="width:780px;">
     <div class="modal-header"><h2>🎓 Lista e certificados</h2><button class="modal-close" onclick="fecharCertificados()">✕</button></div>
     <div id="cert-corpo"></div>
+  </div>
+</div>
+
+<!-- PESQUISA DE CLIMA -->
+<div id="page-clima" class="page">
+  <div class="page-title">💬 Pesquisa de Clima</div>
+  <div class="page-sub">NPS mensal — avaliação da empresa, do RH e da liderança (respostas sem nome e sem e-mail)</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+    <select id="clima-mes" onchange="climaTrocarMes(this.value)" style="padding:7px 9px;border:1px solid #d5daea;border-radius:8px;font-size:13px;font-weight:600;"></select>
+    <button class="btn btn-orange" onclick="climaAbrirImport()">📥 Importar mês</button>
+    <button class="btn btn-primary" onclick="climaResumoPDF()">🖨️ Resumo do mês</button>
+    <button class="btn btn-sm" style="background:#fff;color:#dc2626;border:1px solid #fca5a5;" onclick="climaExcluirMes()">🗑️ Excluir mês</button>
+  </div>
+  <div id="clima-conteudo"></div>
+</div>
+
+<div class="detail-overlay" id="modal-clima-import" onclick="if(event.target===this)climaFecharImport()">
+  <div class="detail-modal" style="width:760px;">
+    <div class="modal-header"><h2>📥 Importar pesquisa do mês</h2><button class="modal-close" onclick="climaFecharImport()">✕</button></div>
+    <div style="margin-bottom:12px;"><input type="file" id="clima-imp-arquivos" accept=".xlsx,.xls,.csv" multiple onchange="climaLerArquivos(this)"/></div>
+    <div id="clima-imp-previa" style="margin-bottom:14px;"></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span style="font-size:12px;font-weight:700;color:#666;">MÊS DA PESQUISA</span>
+      <select id="clima-imp-mes" style="padding:7px 9px;border:1px solid #d5daea;border-radius:8px;font-size:13px;"></select><select id="clima-imp-ano" style="padding:7px 9px;border:1px solid #d5daea;border-radius:8px;font-size:13px;"></select>
+      <button class="btn btn-orange" id="clima-imp-btn" onclick="climaConfirmarImport()" disabled>Importar</button>
+    </div>
+  </div>
+</div>
+<div class="detail-overlay" id="modal-clima-gest" onclick="if(event.target===this)climaFecharGestores()">
+  <div class="detail-modal" style="width:640px;">
+    <div class="modal-header"><h2>👤 Nomes dos gestores</h2><button class="modal-close" onclick="climaFecharGestores()">✕</button></div>
+    <div id="clima-gest-corpo"></div>
+  </div>
+</div>
+<div class="detail-overlay" id="modal-clima-com" onclick="if(event.target===this)climaFecharCom()">
+  <div class="detail-modal" style="width:640px;">
+    <div class="modal-header"><h2>🏷️ Classificação do comentário</h2><button class="modal-close" onclick="climaFecharCom()">✕</button></div>
+    <div id="clima-com-corpo"></div>
   </div>
 </div>
 
@@ -1700,6 +1739,7 @@ function goTo(page,el){
   if(page==='ferias-ctrl') renderFeriasCtrl();
   if(page==='vt-vr'){renderHistoricoVTVR();renderHistoricoCartoes();try{_cartoesPrepararRef();}catch(e){}}
   if(page==='progressao') renderProgressao();
+  if(page==='clima'){ renderClima(); _climaCarregar().then(renderClima); }
   if(page==='historico'){
     const sel=document.getElementById('hist-func');
     if(sel){
@@ -7369,6 +7409,486 @@ async function cartaBaixarPDF(){
   }catch(e){ console.error(e); toast('⚠️ Não consegui gerar o PDF: '+e.message,false); }
 }
 
+// ===== PESQUISA DE CLIMA (NPS mensal: RH/Empresa e Liderança) =====
+// Dados em configuracoes: 'clima_meses' {AAAA-MM: {ref, rh:{...}, lid:{...}}} e 'clima_gestores' {nome digitado normalizado: id do funcionário | ''}.
+// Nome e e-mail de quem respondeu NUNCA são guardados.
+var CLIMA_CHAVES=['clima_meses','clima_gestores'];
+var CLIMA_MESES_NOME=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var CLIMA_MESES_AB=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+var _climaMesSel=null, _climaChart=null, _climaModoEvo='media', _climaFiltro={pesq:'',cat:'',tema:'',gestor:''}, _climaImport=null, _climaComEdit=null;
+
+var CLIMA_ESQ={
+  rh:{nome:'RH e Empresa',detectar:['satisfacao com o rh'],campos:[
+    {k:'satRH',tipo:'nota',m:['satisfacao com o rh'],rot:'Satisfação com o RH'},
+    {k:'rhDisp',tipo:'freq',m:['rh esta disponivel'],rot:'RH disponível quando precisa'},
+    {k:'satEmp',tipo:'nota',m:['satisfacao com a empresa'],rot:'Satisfação com a empresa'},
+    {k:'valorizado',tipo:'nota',m:['valorizado'],rot:'Se sente valorizado'},
+    {k:'recomenda',tipo:'nota',m:['recomendar'],rot:'Recomendaria a SCO'},
+    {k:'ambiente',tipo:'qual',m:['avalia seu ambiente de trabalho','avalia o ambiente de trabalho'],rot:'Ambiente de trabalho'},
+    {k:'gosta',tipo:'texto',m:['mais gosta'],rot:'O que mais gosta e deveria manter',cat:'elogio'},
+    {k:'melhorar',tipo:'texto',m:['poderia melhorar'],rot:'O que a empresa poderia melhorar',cat:'sugestao'}]},
+  lid:{nome:'Liderança',detectar:['gestor imediato','satisfeito com sua lideranca'],campos:[
+    {k:'gestor',tipo:'gestor',m:['gestor imediato'],rot:'Gestor'},
+    {k:'satLid',tipo:'nota',m:['satisfeito com sua lideranca'],rot:'Satisfação com a liderança'},
+    {k:'feedback',tipo:'freq',m:['recebe feedback'],rot:'Frequência de feedback'},
+    {k:'clareza',tipo:'nota',m:['deixa claro'],rot:'Clareza do que espera'},
+    {k:'ouvido',tipo:'nota',m:['se sente ouvido'],rot:'Se sente ouvido'},
+    {k:'comunicacao',tipo:'qual',m:['comunicacao do seu gestor'],rot:'Comunicação do gestor'},
+    {k:'diferente',tipo:'texto',m:['poderia fazer diferente'],rot:'O que o gestor poderia fazer diferente',cat:'sugestao'},
+    {k:'relato',tipo:'texto',m:['situacao especifica'],rot:'Relato (elogio, crítica ou sugestão)',cat:'auto'}]}
+};
+var CLIMA_IGNORAR=['id','hora de inicio','hora de conclusao','email','e-mail','nome','hora da ultima modificacao','ultima modificacao','total de pontos','comentarios do teste'];
+var CLIMA_FREQ=['Sempre','Frequentemente','Às vezes','Raramente','Nunca'];
+var CLIMA_QUAL=['Muito boa','Boa','Regular','Ruim','Muito ruim'];
+var CLIMA_CORES_ESC=['#16a34a','#86efac','#fcd34d','#fb923c','#dc2626'];
+var CLIMA_CATS={elogio:{l:'Elogio',bg:'#dcfce7',c:'#166534',ic:'👏'},sugestao:{l:'Sugestão',bg:'#e0e7ff',c:'#3730a3',ic:'💡'},reclamacao:{l:'Reclamação',bg:'#fee2e2',c:'#991b1b',ic:'⚠️'}};
+var CLIMA_TEMAS=[
+  ['Home office e flexibilidade',/home ?office|remot|flexib|presencia|hibrid|obrigatori/g],
+  ['Benefícios',/benefici|vale alimenta|vale refei|plano de saude|unimed|amil|auxilio|ifood/g],
+  ['Pessoas e clima',/as pessoas|\bclima\b|colegas|coletivo|pertenciment|\buniao\b|unidos?\b|colaborativ|companheiris/g],
+  ['Comunicação',/comunica|agressiv|grosseri|\bconversas?\b|\btom\b/g],
+  ['Espaço físico',/almoc|\bmesas?\b|barulh|ventilador|\bespacos?\b|\bsalas?\b|\bsalao\b|ar condicionado|cadeira|escritorio|concentra|cozinha|banheiro/g],
+  ['Ferramentas e equipamentos',/ferrament|computador|celular|notebook|equipament|\bsistemas?\b|internet|maquina/g],
+  ['Valorização e reconhecimento',/valoriz|reconhec|\bsobra\b|barato|mais em conta/g],
+  ['Crescimento e carreira',/crescimento|carreira|oportunidade|promoc|desenvolvimento|aprendiz|\bcursos?\b|treinament|seminario/g],
+  ['Liderança e gestão',/\bgestor|\bgestao\b|gestora|lideranc|\blider|\bdono\b|diretor|escuta|\bouvir\b|ouvid|acordos?\b|atencios|disponivel|reunio|reuniao|carinho|cuidado/g],
+  ['Feedback e alinhamento',/feedback|pontos a desenvolver|alinhament|expectativ|clareza|\bclaros?\b/g],
+  ['Metas e cobrança',/\bmetas?\b|cobranc|\bprazos?\b|resultado|\bentregas?\b|demanda/g],
+  ['Festas e eventos',/\bfestas?\b|\beventos?\b|confraterniz|ping ?pong|comemora/g],
+  ['Autonomia e voz',/autonomia|\bvoz\b|opiniao|ipiniao|opinar|liberdade/g],
+  ['Saúde emocional e pressão',/ansiedade|desgaste|pressao|estress|sobrecarreg|burnout|esgotad|emocional|desanimad|saude mental/g],
+  ['Processos e organização',/processo|organizac|retrabalho|planilhas? manua|formaliza|grupos paralelos|centraliz|burocra/g],
+  ['Regras e punições',/\bpunir|punic|\bpune|\bregras?\b|advertencia/g]
+];
+var CLIMA_POS=/elogi|gosto muito|admir|atencios|acolhid|carinho|parab|\botim[oa]\b|excelente|obrigad|perfeit|maravilh|incrivel|nenhum ponto|atende bem|faz o possivel|sempre disponivel|se importa|exemplo para/;
+var CLIMA_NEG=/nao cumpr|agressiv|\bpunir|punic|dificil|dificulta|barulh|\bruim\b|pessim|falta de|reclama|desrespeit|injust|\bsobra\b|desorganiz|demora|descaso|desanimad/;
+var CLIMA_VAZIOS=['','.','..','...','-','--','a','n/a','na','nao','nada','nenhum','nenhuma','nenhum comentario','sem','ok','x','nao sei','nao sei dizer','nao sei dizer no momento','sem comentarios','sem sugestao','sem sugestoes','nada a declarar','tudo certo','nada a acrescentar'];
+
+function _climaNorm(t){return String(t==null?'':t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00a0/g,' ').toLowerCase().replace(/\s+/g,' ').trim();}
+function _climaPodeVer(){return !(typeof ehAssistente==='function'&&ehAssistente());}
+function _climaMeses(){return _devGet('clima_meses',{})||{};}
+function _climaRefs(){return Object.keys(_climaMeses()).filter(function(k){return /^\d{4}-\d{2}$/.test(k);}).sort();}
+function _climaMesLabel(ref){var p=String(ref).split('-');return CLIMA_MESES_NOME[parseInt(p[1],10)-1]+'/'+p[0];}
+function _climaMesAb(ref){var p=String(ref).split('-');return CLIMA_MESES_AB[parseInt(p[1],10)-1]+'/'+p[0].slice(2);}
+function _climaNum(v){if(v===null||v===undefined||v==='')return null;var n=parseFloat(String(v).replace(',','.'));return isNaN(n)||n<0||n>10?null:n;}
+function _climaFmt(n){return n===null||n===undefined||isNaN(n)?'—':(Math.round(n*10)/10).toFixed(1).replace('.',',');}
+function _climaFmtNps(n){return n===null||n===undefined?'—':(n>0?'+':'')+n;}
+function _climaCorMedia(m){return m===null?'':m>=9?'#16a34a':m>=7.5?'#11205b':m>=6?'#d97706':'#dc2626';}
+function _climaVazio(t){var n=_climaNorm(t).replace(/[.!?,;:]+$/,'').trim();return n.length<2||CLIMA_VAZIOS.indexOf(n)>=0;}
+// assuntos: conta as palavras-chave de cada assunto; em texto longo (300+ letras) fica só com os mais citados; no máximo 4
+function _climaTemas(t){
+  var n=_climaNorm(t),sc=[];
+  CLIMA_TEMAS.forEach(function(x){var m=n.match(x[1]);if(m&&m.length)sc.push({t:x[0],n:m.length});});
+  if(!sc.length)return ['Outros'];
+  var mx=Math.max.apply(null,sc.map(function(x){return x.n;}));
+  if(n.length>=300)sc=sc.filter(function(x){return x.n===mx||x.n>=2;});
+  return sc.sort(function(a,b){return b.n-a.n;}).slice(0,4).map(function(x){return x.t;});
+}
+function _climaCat(padrao,t){
+  var n=_climaNorm(t), semNegado=n.replace(/(nao (tenho|ha|tem|vejo)|sem|nenhum[a]?) ([a-z]+ ){0,3}(reclamac|problema|ponto)[a-z]*/g,' ');
+  if(padrao==='elogio')return 'elogio';
+  var neg=CLIMA_NEG.test(semNegado), pos=CLIMA_POS.test(n);
+  if(padrao==='sugestao')return neg?'reclamacao':(pos?'elogio':'sugestao');
+  return neg?'reclamacao':(pos?'elogio':'sugestao');
+}
+function _climaEscala(tipo,v){
+  var lista=tipo==='freq'?CLIMA_FREQ:CLIMA_QUAL, n=_climaNorm(v).replace(/\bbom\b/,'boa').replace(/\bmuito ruim\b/,'muito ruim');
+  for(var i=0;i<lista.length;i++){if(_climaNorm(lista[i])===n)return lista[i];}
+  return v?String(v).trim():'';
+}
+function _climaCarregar(){
+  if(!_climaPodeVer())return Promise.resolve();
+  try{
+    return supa.from('configuracoes').select('chave,valor').in('chave',CLIMA_CHAVES).then(function(r){
+      if(r&&r.data)r.data.forEach(function(x){if(x&&x.valor)_devSetLocal(x.chave,x.valor);});
+    }).catch(function(e){console.warn('Clima: nuvem indisponível',e);});
+  }catch(e){return Promise.resolve();}
+}
+
+// ---------- gestores (nome digitado → cadastro) ----------
+function _climaGestorAuto(txt){
+  var n=_climaNorm(txt);if(!n)return '';
+  var toks=n.split(' ').filter(function(t){return t.length>1&&['de','da','do','das','dos'].indexOf(t)<0;});
+  if(!toks.length)return '';
+  var cands=funcionarios.filter(function(f){if(!f||!f.nome)return false;var fn=_climaNorm(f.nome).split(' ');return toks.every(function(t){return fn.indexOf(t)>=0;});});
+  var ativos=cands.filter(function(f){return f.ativo!==false;}), l=ativos.length?ativos:cands;
+  return l.length===1?l[0].id:'';
+}
+function _climaGestorId(txt){
+  var map=_devGet('clima_gestores',{})||{}, k=_climaNorm(txt);
+  if(Object.prototype.hasOwnProperty.call(map,k))return map[k]||'';
+  return _climaGestorAuto(txt);
+}
+function _climaGestorChave(txt){var id=_climaGestorId(txt);return id?'id:'+id:'txt:'+_climaNorm(txt);}
+function _climaGestorNome(txt){
+  var id=_climaGestorId(txt), f=id&&funcionarios.find(function(x){return x.id===id;});
+  return f?_nomeProprio(f.nome):(String(txt||'').trim()?_nomeProprio(String(txt).trim()):'(não informado)');
+}
+
+// ---------- leitura das planilhas do Forms ----------
+function _climaLerPlanilha(buf,nomeArq){
+  var wb=XLSX.read(buf,{type:'array',cellDates:true});
+  var ws=wb.Sheets[wb.SheetNames[0]];
+  var linhas=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
+  if(!linhas.length)return {erro:'planilha vazia'};
+  var cab=linhas[0].map(function(h){return _climaNorm(h);});
+  var tipo=null;
+  Object.keys(CLIMA_ESQ).forEach(function(t){if(!tipo&&CLIMA_ESQ[t].detectar.some(function(d){return cab.some(function(h){return h.indexOf(d)>=0;});}))tipo=t;});
+  if(!tipo)return {erro:'não parece ser a pesquisa de RH/Empresa nem a de Liderança'};
+  var esq=CLIMA_ESQ[tipo], mapa={}, naoRec=[], iId=-1, iEnv=-1;
+  cab.forEach(function(h,i){
+    if(!h)return;
+    if(h==='id'){iId=i;return;}
+    if(h==='hora de conclusao'){iEnv=i;return;}
+    if(CLIMA_IGNORAR.indexOf(h)>=0)return;
+    var c=esq.campos.find(function(c){return !mapa[c.k]&&c.m.some(function(m){return h.indexOf(m)>=0;});});
+    if(c)mapa[c.k]=i;else naoRec.push(String(linhas[0][i]).replace(/\s+/g,' ').trim());
+  });
+  var resp=[];
+  linhas.slice(1).forEach(function(l,ri){
+    if(!l||!l.some(function(v){return String(v).trim()!=='';}))return;
+    var env=iEnv>=0?l[iEnv]:'';
+    env=env instanceof Date?env.toISOString():String(env||'');
+    var r={id:String(iId>=0&&l[iId]!==''?l[iId]:(ri+1)),env:env};
+    esq.campos.forEach(function(c){
+      var v=mapa[c.k]!==undefined?l[mapa[c.k]]:'';
+      if(c.tipo==='nota')r[c.k]=_climaNum(v);
+      else if(c.tipo==='freq'||c.tipo==='qual')r[c.k]=_climaEscala(c.tipo,v);
+      else if(c.tipo==='gestor')r[c.k]=String(v||'').trim();
+      else{var t=String(v||'').trim();r[c.k]=_climaVazio(t)?null:{t:t,cat:_climaCat(c.cat,t),temas:_climaTemas(t),manual:false};}
+    });
+    resp.push(r);
+  });
+  // mês sugerido: pelo nome do arquivo (ex.: 12.2026) ou pelo mês mais comum das respostas
+  var ref=null, m=String(nomeArq||'').match(/(?:^|[^0-9])(0?[1-9]|1[0-2])[._\- ](20\d{2})(?![0-9])/);
+  if(m)ref=m[2]+'-'+('0'+m[1]).slice(-2);
+  else{var cont={};resp.forEach(function(r){var d=r.env?new Date(r.env):null;if(d&&!isNaN(d)){var k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);cont[k]=(cont[k]||0)+1;}});
+    ref=Object.keys(cont).sort(function(a,b){return cont[b]-cont[a];})[0]||null;}
+  return {tipo:tipo,arquivo:nomeArq,respostas:resp,naoReconhecidas:naoRec,refSugerida:ref};
+}
+
+// ---------- importação ----------
+function climaAbrirImport(){
+  _climaImport=null;
+  document.getElementById('clima-imp-arquivos').value='';
+  document.getElementById('clima-imp-previa').innerHTML='<div style="font-size:12px;color:#888;">Escolha as duas planilhas exportadas do Forms (RH e Empresa / Liderança). Pode escolher as duas de uma vez.</div>';
+  document.getElementById('clima-imp-btn').disabled=true;
+  var hoje=new Date(), sm=document.getElementById('clima-imp-mes'), sa=document.getElementById('clima-imp-ano');
+  sm.innerHTML=CLIMA_MESES_NOME.map(function(n,i){return '<option value="'+('0'+(i+1)).slice(-2)+'">'+n+'</option>';}).join('');
+  var anos=[];for(var a=hoje.getFullYear()-2;a<=hoje.getFullYear()+1;a++)anos.push(a);
+  sa.innerHTML=anos.map(function(a){return '<option value="'+a+'">'+a+'</option>';}).join('');
+  sm.value=('0'+(hoje.getMonth()+1)).slice(-2);sa.value=String(hoje.getFullYear());
+  document.getElementById('modal-clima-import').classList.add('open');
+}
+function climaFecharImport(){document.getElementById('modal-clima-import').classList.remove('open');}
+async function climaLerArquivos(input){
+  var files=[].slice.call(input.files||[]);if(!files.length)return;
+  if(typeof XLSX==='undefined'){toast('Aguarde a biblioteca de Excel carregar e tente de novo.',false);return;}
+  var lidos=[];
+  for(var i=0;i<files.length;i++){
+    try{var buf=await files[i].arrayBuffer();var r=_climaLerPlanilha(new Uint8Array(buf),files[i].name);r.arquivo=files[i].name;lidos.push(r);}
+    catch(e){console.error(e);lidos.push({arquivo:files[i].name,erro:'não consegui ler o arquivo'});}
+  }
+  _climaImport=lidos;
+  var ok=lidos.filter(function(x){return !x.erro;});
+  var ref=(ok.find(function(x){return x.refSugerida;})||{}).refSugerida;
+  if(ref){var p=ref.split('-');var sa=document.getElementById('clima-imp-ano');if(![].some.call(sa.options,function(o){return o.value===p[0];})){var o=document.createElement('option');o.value=p[0];o.textContent=p[0];sa.appendChild(o);}sa.value=p[0];document.getElementById('clima-imp-mes').value=p[1];}
+  var tipos={};ok.forEach(function(x){tipos[x.tipo]=(tipos[x.tipo]||0)+1;});
+  var h='<table><thead><tr><th>Arquivo</th><th>Pesquisa</th><th>Respostas</th><th>Observação</th></tr></thead><tbody>'
+    +lidos.map(function(x){
+      if(x.erro)return '<tr><td style="font-size:12px;">'+_devH(x.arquivo)+'</td><td colspan="3" style="color:#dc2626;font-size:12px;">⚠️ '+_devH(x.erro)+'</td></tr>';
+      var obs=[];
+      if(x.naoReconhecidas.length)obs.push('Pergunta(s) não reconhecida(s), não serão importadas: '+x.naoReconhecidas.map(function(q){return '“'+_devH(q.slice(0,70))+'”';}).join(', '));
+      if(tipos[x.tipo]>1)obs.push('Há mais de um arquivo desta pesquisa: vale só o último');
+      return '<tr><td style="font-size:12px;">'+_devH(x.arquivo)+'</td><td style="font-weight:600;">'+CLIMA_ESQ[x.tipo].nome+'</td><td>'+x.respostas.length+'</td><td style="font-size:11px;color:#b45309;">'+(obs.join('<br>')||'<span style="color:#16a34a;">✓ tudo reconhecido</span>')+'</td></tr>';
+    }).join('')+'</tbody></table>'
+    +'<div style="font-size:11px;color:#888;margin-top:8px;">🔒 Nome e e-mail de quem respondeu não são importados.</div>';
+  document.getElementById('clima-imp-previa').innerHTML=h;
+  document.getElementById('clima-imp-btn').disabled=!ok.length;
+}
+function _climaChaveResp(tipo,r){return tipo+'|'+r.id+'|'+r.env;}
+function climaConfirmarImport(){
+  var ok=(_climaImport||[]).filter(function(x){return !x.erro;});if(!ok.length)return;
+  var ref=document.getElementById('clima-imp-ano').value+'-'+document.getElementById('clima-imp-mes').value;
+  var meses=_climaMeses(), atual=meses[ref]?JSON.parse(JSON.stringify(meses[ref])):{ref:ref};
+  var porTipo={};ok.forEach(function(x){porTipo[x.tipo]=x;});
+  var subst=Object.keys(porTipo).filter(function(t){return atual[t]&&(atual[t].respostas||[]).length;});
+  if(subst.length&&!confirm(_climaMesLabel(ref)+' já tem respostas de '+subst.map(function(t){return CLIMA_ESQ[t].nome;}).join(' e ')+'.\n\nSubstituir pelas planilhas novas? (as classificações que você ajustou nos comentários iguais são mantidas)'))return;
+  // respostas já importadas em OUTROS meses (formulário reaproveitado) são puladas
+  var outras={};Object.keys(meses).forEach(function(k){if(k===ref)return;['rh','lid'].forEach(function(t){((meses[k][t]||{}).respostas||[]).forEach(function(r){outras[_climaChaveResp(t,r)]=k;});});});
+  var resumo=[];
+  Object.keys(porTipo).forEach(function(t){
+    var x=porTipo[t], ant={};((atual[t]||{}).respostas||[]).forEach(function(r){ant[_climaChaveResp(t,r)]=r;});
+    var pul=0, novas=x.respostas.filter(function(r){if(outras[_climaChaveResp(t,r)]){pul++;return false;}return true;});
+    novas.forEach(function(r){var a=ant[_climaChaveResp(t,r)];if(!a)return;CLIMA_ESQ[t].campos.forEach(function(c){if(c.tipo==='texto'&&r[c.k]&&a[c.k]&&a[c.k].manual&&a[c.k].t===r[c.k].t)r[c.k]=a[c.k];});});
+    atual[t]={arquivo:x.arquivo,importadoEm:new Date().toISOString(),respostas:novas,puladas:pul,naoReconhecidas:x.naoReconhecidas};
+    resumo.push(CLIMA_ESQ[t].nome+': '+novas.length+' resposta(s)'+(pul?' ('+pul+' já estavam em outro mês e foram puladas)':''));
+  });
+  atual.ref=ref;
+  var mud={};mud[ref]=atual;
+  _devSalvarItens('clima_meses',mud);
+  _climaMesSel=ref;
+  climaFecharImport();
+  renderClima();
+  toast('✅ '+_climaMesLabel(ref)+' importado — '+resumo.join(' · '));
+}
+function climaExcluirMes(){
+  var ref=_climaMesSel;if(!ref||!_climaMeses()[ref])return;
+  if(!confirm('Excluir todas as respostas de '+_climaMesLabel(ref)+'?\n\nVocê pode importar as planilhas de novo depois.'))return;
+  var mud={};mud[ref]=null;_devSalvarItens('clima_meses',mud);
+  _climaMesSel=null;renderClima();toast('Mês excluído.');
+}
+
+// ---------- cálculos ----------
+function _climaResp(ref,tipo){var m=_climaMeses()[ref];return (m&&m[tipo]&&m[tipo].respostas)||[];}
+function _climaStats(vals){
+  vals=vals.filter(function(v){return typeof v==='number'&&!isNaN(v);});
+  var n=vals.length;if(!n)return {n:0,media:null,nps:null,prom:0,neut:0,detr:0};
+  var p=vals.filter(function(v){return v>=9;}).length,d=vals.filter(function(v){return v<=6;}).length;
+  return {n:n,media:vals.reduce(function(a,b){return a+b;},0)/n,nps:Math.round(100*(p-d)/n),prom:p,neut:n-p-d,detr:d};
+}
+var CLIMA_KPIS=[
+  {k:'satEmp',t:'rh',l:'🏢 Satisfação com a empresa'},
+  {k:'satRH',t:'rh',l:'🤝 Satisfação com o RH'},
+  {k:'satLid',t:'lid',l:'👤 Satisfação com a liderança'},
+  {k:'recomenda',t:'rh',l:'📣 Recomendaria a SCO'},
+  {k:'valorizado',t:'rh',l:'💙 Se sente valorizado'}
+];
+function _climaKpi(ref,kpi){return _climaStats(_climaResp(ref,kpi.t).map(function(r){return r[kpi.k];}));}
+function _climaDist(resps,campo,lista){
+  var cont={};lista.forEach(function(x){cont[x]=0;});var outros=0;
+  resps.forEach(function(r){var v=r[campo];if(!v)return;if(cont.hasOwnProperty(v))cont[v]++;else outros++;});
+  return {lista:lista,cont:cont,outros:outros,total:lista.reduce(function(a,x){return a+cont[x];},0)+outros};
+}
+function _climaComentarios(ref){
+  var out=[];
+  ['rh','lid'].forEach(function(t){
+    _climaResp(ref,t).forEach(function(r,ri){
+      CLIMA_ESQ[t].campos.forEach(function(c){
+        if(c.tipo!=='texto'||!r[c.k])return;
+        out.push({t:t,ri:ri,campo:c.k,pergunta:c.rot,c:r[c.k],gestor:t==='lid'?r.gestor:'',gKey:t==='lid'?_climaGestorChave(r.gestor):''});
+      });
+    });
+  });
+  return out;
+}
+
+// ---------- tela ----------
+function renderClima(){
+  var box=document.getElementById('clima-conteudo');if(!box)return;
+  if(!_climaPodeVer()){box.innerHTML='<div class="card"><div class="empty">🔒 Seu perfil não tem acesso a esta área.</div></div>';return;}
+  var refs=_climaRefs(), sel=document.getElementById('clima-mes');
+  if(!refs.length){
+    if(sel)sel.innerHTML='<option value="">—</option>';
+    box.innerHTML='<div class="card"><div class="empty" style="padding:30px;">📊 Nenhuma pesquisa importada ainda.<br><br>Exporte do Forms as planilhas de respostas de <b>RH e Empresa</b> e de <b>Liderança</b> e clique em <b>📥 Importar mês</b>.</div></div>';
+    return;
+  }
+  if(!_climaMesSel||refs.indexOf(_climaMesSel)<0)_climaMesSel=refs[refs.length-1];
+  var ref=_climaMesSel, iRef=refs.indexOf(ref), ant=iRef>0?refs[iRef-1]:null;
+  if(sel)sel.innerHTML=refs.slice().reverse().map(function(r){return '<option value="'+r+'"'+(r===ref?' selected':'')+'>'+_climaMesLabel(r)+'</option>';}).join('');
+  var rh=_climaResp(ref,'rh'), lid=_climaResp(ref,'lid');
+  var h='<div style="font-size:12px;color:#666;margin-bottom:10px;">'+_climaMesLabel(ref)+': <b>'+rh.length+'</b> resposta(s) de RH e Empresa · <b>'+lid.length+'</b> de Liderança'+(ant?' · comparando com '+_climaMesLabel(ant):'')+'</div>';
+  // KPIs
+  h+='<div class="metrics-grid">'+CLIMA_KPIS.map(function(k){
+    var s=_climaKpi(ref,k), sa=ant?_climaKpi(ant,k):null, delta='';
+    if(sa&&sa.media!==null&&s.media!==null){var d=Math.round((s.media-sa.media)*10)/10;delta=d===0?' · = '+_climaMesAb(ant):' · <span style="color:'+(d>0?'#16a34a':'#dc2626')+';font-weight:700;">'+(d>0?'▲':'▼')+_climaFmt(Math.abs(d))+'</span> vs '+_climaMesAb(ant);}
+    return _devMetric(k.l,_climaFmt(s.media),s.n?'NPS '+_climaFmtNps(s.nps)+' · '+s.n+' resp.'+delta:'sem respostas',_climaCorMedia(s.media));
+  }).join('')+'</div>';
+  // evolução
+  h+='<div class="card"><div class="card-title" style="justify-content:space-between;"><span><span class="dot"></span>Evolução mês a mês</span>'
+    +'<span style="display:flex;gap:4px;"><button class="btn btn-sm '+(_climaModoEvo==='media'?'btn-primary':'btn-outline')+'" onclick="climaModoEvo(\'media\')">Média (0 a 10)</button><button class="btn btn-sm '+(_climaModoEvo==='nps'?'btn-primary':'btn-outline')+'" onclick="climaModoEvo(\'nps\')">NPS</button></span></div>'
+    +(refs.length<2?'<div style="font-size:12px;color:#888;margin-bottom:6px;">A linha de evolução aparece a partir do 2º mês importado.</div>':'')
+    +'<div style="height:260px;"><canvas id="clima-evo"></canvas></div>'
+    +'<div style="font-size:11px;color:#999;margin-top:6px;">NPS = % de notas 9 e 10 − % de notas de 0 a 6. Média = média simples das notas.</div></div>';
+  // distribuições
+  function barra(tit,d,ordem){
+    if(!d.total)return '<div style="margin-bottom:12px;"><div style="font-size:12px;font-weight:600;color:#11205b;">'+tit+'</div><div style="font-size:11px;color:#bbb;">sem respostas</div></div>';
+    var seg=ordem.map(function(x,i){var c=d.cont[x];if(!c)return '';return '<div title="'+_devH(x)+': '+c+'" style="width:'+(100*c/d.total)+'%;background:'+CLIMA_CORES_ESC[i]+';"></div>';}).join('');
+    var leg=ordem.map(function(x,i){var c=d.cont[x];if(!c)return '';return '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;"><i style="width:9px;height:9px;border-radius:2px;background:'+CLIMA_CORES_ESC[i]+';display:inline-block;"></i>'+_devH(x)+' <b>'+c+'</b></span>';}).join('');
+    return '<div style="margin-bottom:14px;"><div style="font-size:12px;font-weight:600;color:#11205b;margin-bottom:4px;">'+tit+'</div><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:#f1f3f9;">'+seg+'</div><div style="font-size:11px;color:#555;margin-top:4px;">'+leg+'</div></div>';
+  }
+  h+='<div class="card"><div class="card-title"><span class="dot"></span>Como responderam</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 24px;">'
+    +barra('Ambiente de trabalho',_climaDist(rh,'ambiente',CLIMA_QUAL),CLIMA_QUAL)
+    +barra('RH disponível quando precisa',_climaDist(rh,'rhDisp',CLIMA_FREQ),CLIMA_FREQ)
+    +barra('Recebe feedback do gestor',_climaDist(lid,'feedback',CLIMA_FREQ),CLIMA_FREQ)
+    +barra('Comunicação do gestor com a equipe',_climaDist(lid,'comunicacao',CLIMA_QUAL),CLIMA_QUAL)
+    +'</div></div>';
+  // temas
+  var coms=_climaComentarios(ref);
+  function topTemas(lst){var c={};lst.forEach(function(x){(x.c.temas||['Outros']).forEach(function(t){c[t]=(c[t]||0)+1;});});return Object.keys(c).map(function(t){return {t:t,n:c[t]};}).sort(function(a,b){return b.n-a.n||a.t.localeCompare(b.t);}).slice(0,7);}
+  function listaTemas(tit,lst,cor,cat){
+    var top=topTemas(lst);if(!top.length)return '<div><div style="font-size:12px;font-weight:700;color:#11205b;margin-bottom:6px;">'+tit+'</div><div style="font-size:12px;color:#bbb;">nenhum comentário</div></div>';
+    var mx=top[0].n;
+    return '<div><div style="font-size:12px;font-weight:700;color:#11205b;margin-bottom:6px;">'+tit+'</div>'+top.map(function(x){return '<div onclick="climaFiltrarTema(\''+_devH(x.t).replace(/'/g,'&#39;')+'\',\''+cat+'\')" title="Ver comentários" style="cursor:pointer;display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:12px;"><span style="flex:0 0 190px;">'+_devH(x.t)+'</span><span style="flex:1;background:#f1f3f9;border-radius:6px;height:12px;overflow:hidden;"><span style="display:block;height:100%;width:'+(100*x.n/mx)+'%;background:'+cor+';"></span></span><b style="width:22px;text-align:right;">'+x.n+'</b></div>';}).join('')+'</div>';
+  }
+  var melhorias=coms.filter(function(x){return x.c.cat!=='elogio';}), elogios=coms.filter(function(x){return x.c.cat==='elogio';});
+  h+='<div class="card"><div class="card-title"><span class="dot"></span>Assuntos que mais apareceram nos comentários</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;">'
+    +listaTemas('⚠️💡 Reclamações e sugestões ('+melhorias.length+')',melhorias,'#f94603','melhoria')
+    +listaTemas('👏 Elogios ('+elogios.length+')',elogios,'#16a34a','elogio')
+    +'</div><div style="font-size:11px;color:#999;margin-top:8px;">Clique num assunto para ver os comentários. A classificação é automática por palavras-chave — você pode ajustar clicando nas etiquetas de cada comentário.</div></div>';
+  // gestores
+  var grupos={};
+  lid.forEach(function(r){var k=_climaGestorChave(r.gestor);if(!grupos[k])grupos[k]={k:k,nome:_climaGestorNome(r.gestor),resp:[]};grupos[k].resp.push(r);});
+  var gl=Object.keys(grupos).map(function(k){return grupos[k];}).sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR');});
+  function pctPos(resps,campo,pos){var v=resps.map(function(r){return r[campo];}).filter(Boolean);if(!v.length)return '—';return Math.round(100*v.filter(function(x){return pos.indexOf(x)>=0;}).length/v.length)+'%';}
+  h+='<div class="card"><div class="card-title" style="justify-content:space-between;"><span><span class="dot"></span>Liderança por gestor</span><button class="btn btn-sm btn-outline" onclick="climaAbrirGestores()">👤 Ajustar nomes dos gestores</button></div>';
+  if(!gl.length)h+='<div class="empty">Sem respostas de Liderança neste mês.</div>';
+  else{
+    h+='<div class="table-wrap"><table><thead><tr><th>Gestor</th><th style="text-align:center;">Resp.</th><th style="text-align:center;">Satisfação</th><th style="text-align:center;">Clareza</th><th style="text-align:center;">Se sente ouvido</th><th style="text-align:center;" title="% que recebe feedback sempre ou frequentemente">Feedback frequente</th><th style="text-align:center;" title="% que acha a comunicação boa ou muito boa">Comunicação boa</th><th style="text-align:center;">Comentários</th></tr></thead><tbody>'
+      +gl.map(function(g){
+        var s=_climaStats(g.resp.map(function(r){return r.satLid;})),c=_climaStats(g.resp.map(function(r){return r.clareza;})),o=_climaStats(g.resp.map(function(r){return r.ouvido;}));
+        var nc=coms.filter(function(x){return x.gKey===g.k;}).length;
+        function cel(st){return '<td style="text-align:center;font-weight:700;color:'+(_climaCorMedia(st.media)||'#333')+';">'+_climaFmt(st.media)+'</td>';}
+        return '<tr><td style="font-weight:600;">'+_devH(g.nome)+'</td><td style="text-align:center;">'+g.resp.length+'</td>'+cel(s)+cel(c)+cel(o)
+          +'<td style="text-align:center;">'+pctPos(g.resp,'feedback',['Sempre','Frequentemente'])+'</td><td style="text-align:center;">'+pctPos(g.resp,'comunicacao',['Muito boa','Boa'])+'</td>'
+          +'<td style="text-align:center;">'+(nc?'<button class="btn btn-sm btn-outline" onclick="climaFiltrarGestor(\''+_devH(g.k).replace(/'/g,'&#39;')+'\')">💬 '+nc+'</button>':'<span style="color:#bbb;">—</span>')+'</td></tr>';
+      }).join('')+'</tbody></table></div>'
+      +'<div style="font-size:11px;color:#b45309;margin-top:8px;">⚠️ Com 1 ou 2 respostas, o gestor consegue saber quem escreveu o comentário. Cuidado ao repassar comentários individuais.</div>';
+  }
+  h+='</div>';
+  // comentários
+  var f=_climaFiltro, temasTodos={};coms.forEach(function(x){(x.c.temas||[]).forEach(function(t){temasTodos[t]=1;});});
+  var gOpts=gl.map(function(g){return '<option value="'+_devH(g.k)+'"'+(f.gestor===g.k?' selected':'')+'>'+_devH(g.nome)+'</option>';}).join('');
+  var lst=coms.filter(function(x){
+    if(f.pesq&&x.t!==f.pesq)return false;
+    if(f.cat==='melhoria'&&x.c.cat==='elogio')return false;
+    if(f.cat&&f.cat!=='melhoria'&&x.c.cat!==f.cat)return false;
+    if(f.tema&&(x.c.temas||[]).indexOf(f.tema)<0)return false;
+    if(f.gestor&&x.gKey!==f.gestor)return false;
+    return true;
+  });
+  var sSel='padding:6px 8px;border:1px solid #d5daea;border-radius:8px;font-size:12px;';
+  h+='<div class="card" id="clima-coms"><div class="card-title"><span class="dot"></span>Comentários ('+lst.length+' de '+coms.length+')</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">'
+    +'<select style="'+sSel+'" onchange="climaFiltro(\'pesq\',this.value)"><option value="">Todas as pesquisas</option><option value="rh"'+(f.pesq==='rh'?' selected':'')+'>RH e Empresa</option><option value="lid"'+(f.pesq==='lid'?' selected':'')+'>Liderança</option></select>'
+    +'<select style="'+sSel+'" onchange="climaFiltro(\'cat\',this.value)"><option value="">Todos os tipos</option><option value="melhoria"'+(f.cat==='melhoria'?' selected':'')+'>Reclamações e sugestões</option>'+Object.keys(CLIMA_CATS).map(function(k){return '<option value="'+k+'"'+(f.cat===k?' selected':'')+'>'+CLIMA_CATS[k].ic+' '+CLIMA_CATS[k].l+'</option>';}).join('')+'</select>'
+    +'<select style="'+sSel+'" onchange="climaFiltro(\'tema\',this.value)"><option value="">Todos os assuntos</option>'+Object.keys(temasTodos).sort().map(function(t){return '<option'+(f.tema===t?' selected':'')+'>'+_devH(t)+'</option>';}).join('')+'</select>'
+    +'<select style="'+sSel+'" onchange="climaFiltro(\'gestor\',this.value)"><option value="">Todos os gestores</option>'+gOpts+'</select>'
+    +((f.pesq||f.cat||f.tema||f.gestor)?'<button class="btn btn-sm btn-outline" onclick="climaLimparFiltro()">✕ Limpar filtros</button>':'')
+    +'</div>';
+  if(!lst.length)h+='<div class="empty">Nenhum comentário para os filtros escolhidos.</div>';
+  else h+=lst.map(function(x){
+    var cat=CLIMA_CATS[x.c.cat]||CLIMA_CATS.sugestao, id=x.t+'|'+x.ri+'|'+x.campo;
+    return '<div style="border:1px solid #eef0f6;border-radius:10px;padding:10px 12px;margin-bottom:8px;">'
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;cursor:pointer;" title="Clique para ajustar a classificação" onclick="climaEditarCom(\''+id+'\')">'
+      +_devBadge(cat.bg,cat.c,cat.ic+' '+cat.l)+(x.c.temas||[]).map(function(t){return _devBadge('#f1f5f9','#334155',_devH(t));}).join('')
+      +(x.c.manual?'<span style="font-size:10px;color:#888;">✎ ajustado</span>':'')+'</div>'
+      +'<div style="font-size:13px;color:#333;white-space:pre-wrap;">'+_devH(x.c.t)+'</div>'
+      +'<div style="font-size:11px;color:#999;margin-top:5px;">'+_devH(x.pergunta)+(x.t==='lid'?' · Gestor: <b>'+_devH(_climaGestorNome(x.gestor))+'</b>':'')+'</div></div>';
+  }).join('');
+  h+='</div>';
+  box.innerHTML=h;
+  _climaDesenharEvo(refs);
+}
+function _climaDesenharEvo(refs){
+  var cv=document.getElementById('clima-evo');if(!cv||typeof Chart==='undefined')return;
+  if(_climaChart){try{_climaChart.destroy();}catch(e){}_climaChart=null;}
+  var cores=['#11205b','#f94603','#3b82f6','#16a34a','#a855f7'];
+  var ds=CLIMA_KPIS.map(function(k,i){return {label:k.l.replace(/^\S+\s/,''),data:refs.map(function(r){var s=_climaKpi(r,k);var v=_climaModoEvo==='nps'?s.nps:(s.media===null?null:Math.round(s.media*10)/10);return v;}),borderColor:cores[i],backgroundColor:cores[i],tension:.25,pointRadius:4,spanGaps:true};});
+  try{
+    _climaChart=new Chart(cv.getContext('2d'),{type:'line',data:{labels:refs.map(_climaMesAb),datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},
+        scales:{y:_climaModoEvo==='nps'?{min:-100,max:100}:{min:0,max:10}}}});
+  }catch(e){console.warn(e);}
+}
+function climaTrocarMes(v){_climaMesSel=v;renderClima();}
+function climaModoEvo(m){_climaModoEvo=m;renderClima();}
+function climaFiltro(k,v){_climaFiltro[k]=v;renderClima();var el=document.getElementById('clima-coms');if(el)el.scrollIntoView({block:'start'});}
+function climaLimparFiltro(){_climaFiltro={pesq:'',cat:'',tema:'',gestor:''};renderClima();}
+function climaFiltrarTema(t,cat){_climaFiltro={pesq:'',cat:cat,tema:t,gestor:''};renderClima();var el=document.getElementById('clima-coms');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+function climaFiltrarGestor(k){_climaFiltro={pesq:'lid',cat:'',tema:'',gestor:k};renderClima();var el=document.getElementById('clima-coms');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+
+// ---------- ajustar classificação de um comentário ----------
+function climaEditarCom(id){
+  var p=id.split('|'), r=_climaResp(_climaMesSel,p[0])[parseInt(p[1],10)];if(!r||!r[p[2]])return;
+  _climaComEdit={ref:_climaMesSel,t:p[0],ri:parseInt(p[1],10),campo:p[2]};
+  var c=r[p[2]], temas=CLIMA_TEMAS.map(function(x){return x[0];}).concat(['Outros']);
+  var h='<div style="font-size:13px;color:#333;background:#f8f9ff;border-radius:8px;padding:10px 12px;margin-bottom:12px;white-space:pre-wrap;">'+_devH(c.t)+'</div>'
+    +'<div style="font-size:11px;font-weight:700;color:#666;margin-bottom:6px;">TIPO</div><div style="display:flex;gap:8px;margin-bottom:14px;">'
+    +Object.keys(CLIMA_CATS).map(function(k){var x=CLIMA_CATS[k];return '<label style="display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;border:1px solid #e2e6f0;border-radius:8px;padding:6px 10px;"><input type="radio" name="clima-cat" value="'+k+'"'+(c.cat===k?' checked':'')+' style="width:auto;margin:0;"/>'+x.ic+' '+x.l+'</label>';}).join('')+'</div>'
+    +'<div style="font-size:11px;font-weight:700;color:#666;margin-bottom:6px;">ASSUNTOS</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 12px;margin-bottom:14px;">'
+    +temas.map(function(t){return '<label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;"><input type="checkbox" class="clima-tema-cb" value="'+_devH(t)+'"'+((c.temas||[]).indexOf(t)>=0?' checked':'')+' style="width:auto;margin:0;"/>'+_devH(t)+'</label>';}).join('')+'</div>'
+    +'<div style="display:flex;gap:8px;"><button class="btn btn-primary" onclick="climaSalvarCom()">Salvar</button><button class="btn btn-outline" onclick="climaVoltarAuto()" title="Volta para a classificação automática">↺ Automático</button></div>';
+  document.getElementById('clima-com-corpo').innerHTML=h;
+  document.getElementById('modal-clima-com').classList.add('open');
+}
+function climaFecharCom(){document.getElementById('modal-clima-com').classList.remove('open');}
+function _climaGravarCom(fn){
+  var e=_climaComEdit;if(!e)return;
+  var meses=_climaMeses(), m=meses[e.ref];if(!m||!m[e.t])return;
+  var r=m[e.t].respostas[e.ri];if(!r||!r[e.campo])return;
+  fn(r[e.campo], CLIMA_ESQ[e.t].campos.find(function(c){return c.k===e.campo;}));
+  var mud={};mud[e.ref]=m;_devSalvarItens('clima_meses',mud);
+  climaFecharCom();renderClima();
+}
+function climaSalvarCom(){
+  var cat=(document.querySelector('#clima-com-corpo input[name="clima-cat"]:checked')||{}).value||'sugestao';
+  var temas=[].slice.call(document.querySelectorAll('#clima-com-corpo .clima-tema-cb')).filter(function(x){return x.checked;}).map(function(x){return x.value;});
+  _climaGravarCom(function(c){c.cat=cat;c.temas=temas.length?temas:['Outros'];c.manual=true;});
+  toast('✅ Classificação ajustada.');
+}
+function climaVoltarAuto(){_climaGravarCom(function(c,campo){c.cat=_climaCat(campo.cat,c.t);c.temas=_climaTemas(c.t);c.manual=false;});}
+
+// ---------- ajustar nomes dos gestores ----------
+function climaAbrirGestores(){
+  var vistos={};
+  Object.keys(_climaMeses()).forEach(function(k){_climaResp(k,'lid').forEach(function(r){var n=_climaNorm(r.gestor);if(n&&!vistos[n])vistos[n]=String(r.gestor).trim();});});
+  var nomes=Object.keys(vistos).sort();
+  var opts=funcionarios.filter(function(f){return f&&f.nome;}).slice().sort(function(a,b){return String(a.nome).localeCompare(String(b.nome),'pt-BR');});
+  var h=!nomes.length?'<div class="empty">Nenhum nome de gestor nas respostas importadas.</div>'
+    :'<div style="font-size:12px;color:#666;margin-bottom:10px;">Como o nome do gestor é digitado no formulário, ligue cada forma de escrever ao gestor do cadastro. Assim "Bruno" e "Bruno Vasconcelos Cabral" contam como a mesma pessoa.</div>'
+    +'<table><thead><tr><th>Como foi digitado</th><th>Gestor no cadastro</th></tr></thead><tbody>'
+    +nomes.map(function(n){var atual=_climaGestorId(vistos[n]);return '<tr><td style="font-size:13px;">'+_devH(vistos[n])+'</td><td><select class="clima-gest-sel" data-n="'+_devH(n)+'" style="padding:6px 8px;border:1px solid #d5daea;border-radius:8px;font-size:12px;width:100%;"><option value="">(manter como foi digitado)</option>'
+      +opts.map(function(f){return '<option value="'+f.id+'"'+(f.id===atual?' selected':'')+'>'+_devH(f.nome)+(f.ativo===false?' (desligado)':'')+'</option>';}).join('')+'</select></td></tr>';}).join('')
+    +'</tbody></table><div style="margin-top:12px;"><button class="btn btn-primary" onclick="climaSalvarGestores()">Salvar</button></div>';
+  document.getElementById('clima-gest-corpo').innerHTML=h;
+  document.getElementById('modal-clima-gest').classList.add('open');
+}
+function climaFecharGestores(){document.getElementById('modal-clima-gest').classList.remove('open');}
+function climaSalvarGestores(){
+  var mud={};[].slice.call(document.querySelectorAll('#clima-gest-corpo .clima-gest-sel')).forEach(function(s){mud[s.dataset.n]=s.value||'';});
+  _devSalvarItens('clima_gestores',mud);
+  climaFecharGestores();renderClima();toast('✅ Nomes dos gestores ajustados.');
+}
+
+// ---------- resumo do mês (para imprimir / salvar em PDF) ----------
+function climaResumoPDF(){
+  var ref=_climaMesSel;if(!ref||!_climaMeses()[ref]){toast('Importe um mês primeiro.',false);return;}
+  var refs=_climaRefs(), i=refs.indexOf(ref), ant=i>0?refs[i-1]:null;
+  var rh=_climaResp(ref,'rh'), lid=_climaResp(ref,'lid'), coms=_climaComentarios(ref);
+  var H=_devH, logo=(typeof _certLogo==='function'&&_certLogo())||'';
+  var css='body{font-family:Arial,Helvetica,sans-serif;color:#222;margin:28px;font-size:12px;}h1{color:#11205b;font-size:20px;margin:0;}h2{color:#11205b;font-size:14px;border-bottom:2px solid #f94603;padding-bottom:4px;margin:22px 0 10px;}'
+    +'.k{display:inline-block;width:18%;min-width:120px;vertical-align:top;border:1px solid #e2e6f0;border-left:4px solid #11205b;border-radius:6px;padding:8px;margin:0 1% 8px 0;box-sizing:border-box;}.k b{display:block;font-size:20px;color:#11205b;}.k span{font-size:10px;color:#666;}'
+    +'table{width:100%;border-collapse:collapse;margin-bottom:8px;}th{background:#11205b;color:#fff;font-size:11px;padding:5px;text-align:left;}td{border-bottom:1px solid #eee;padding:5px;font-size:11px;vertical-align:top;}'
+    +'.c{border-left:3px solid #ccc;padding:4px 8px;margin:4px 0;}.el{border-color:#16a34a;}.su{border-color:#6366f1;}.re{border-color:#dc2626;}.m{color:#888;font-size:10px;}'
+    +'.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}@media print{.np{display:none;}}';
+  var h='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pesquisa de Clima — '+_climaMesLabel(ref)+'</title><style>'+css+'</style></head><body>'
+    +'<div class="np" style="margin-bottom:12px;"><button onclick="window.print()" style="padding:8px 14px;background:#11205b;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨️ Imprimir / salvar em PDF</button></div>'
+    +'<div class="top"><div><h1>Pesquisa de Clima — '+_climaMesLabel(ref)+'</h1><div class="m">'+rh.length+' resposta(s) de RH e Empresa · '+lid.length+' de Liderança'+(ant?' · comparação com '+_climaMesLabel(ant):'')+' · RH Gente & Gestão</div></div>'+(logo?'<img src="'+logo+'" style="height:44px;"/>':'')+'</div>';
+  h+='<h2>Notas do mês</h2>'+CLIMA_KPIS.map(function(k){var s=_climaKpi(ref,k),sa=ant?_climaKpi(ant,k):null,d='';if(sa&&sa.media!==null&&s.media!==null){var x=Math.round((s.media-sa.media)*10)/10;d=x===0?' · igual':' · '+(x>0?'▲':'▼')+_climaFmt(Math.abs(x));}
+    return '<div class="k"><span>'+H(k.l.replace(/^\S+\s/,''))+'</span><b>'+_climaFmt(s.media)+'</b><span>NPS '+_climaFmtNps(s.nps)+' · '+s.n+' resp.'+d+'</span></div>';}).join('');
+  function distTxt(resps,campo,lista){var d=_climaDist(resps,campo,lista);return lista.filter(function(x){return d.cont[x];}).map(function(x){return x+': '+d.cont[x];}).join(' · ')||'—';}
+  h+='<table><tr><th>Pergunta</th><th>Respostas</th></tr>'
+    +'<tr><td>Ambiente de trabalho</td><td>'+distTxt(rh,'ambiente',CLIMA_QUAL)+'</td></tr>'
+    +'<tr><td>RH disponível quando precisa</td><td>'+distTxt(rh,'rhDisp',CLIMA_FREQ)+'</td></tr>'
+    +'<tr><td>Recebe feedback do gestor</td><td>'+distTxt(lid,'feedback',CLIMA_FREQ)+'</td></tr>'
+    +'<tr><td>Comunicação do gestor</td><td>'+distTxt(lid,'comunicacao',CLIMA_QUAL)+'</td></tr></table>';
+  function top(lst){var c={};lst.forEach(function(x){(x.c.temas||[]).forEach(function(t){c[t]=(c[t]||0)+1;});});return Object.keys(c).sort(function(a,b){return c[b]-c[a];}).slice(0,6).map(function(t){return t+' ('+c[t]+')';}).join(' · ')||'—';}
+  h+='<h2>Assuntos mais citados</h2><p><b>Reclamações e sugestões:</b> '+H(top(coms.filter(function(x){return x.c.cat!=='elogio';})))+'</p><p><b>Elogios:</b> '+H(top(coms.filter(function(x){return x.c.cat==='elogio';})))+'</p>';
+  function blocoComs(lst){var cls={elogio:'el',sugestao:'su',reclamacao:'re'};return lst.map(function(x){return '<div class="c '+(cls[x.c.cat]||'su')+'">'+H(x.c.t)+'<div class="m">'+(CLIMA_CATS[x.c.cat]||{}).l+' · '+H((x.c.temas||[]).join(', '))+'</div></div>';}).join('')||'<div class="m">Nenhum comentário.</div>';}
+  var rc=coms.filter(function(x){return x.t==='rh';});
+  h+='<h2>Empresa e RH — reclamações e sugestões</h2>'+blocoComs(rc.filter(function(x){return x.c.cat!=='elogio';}))
+    +'<h2>Empresa e RH — elogios e o que manter</h2>'+blocoComs(rc.filter(function(x){return x.c.cat==='elogio';}));
+  var grupos={};lid.forEach(function(r){var k=_climaGestorChave(r.gestor);if(!grupos[k])grupos[k]={k:k,nome:_climaGestorNome(r.gestor),resp:[]};grupos[k].resp.push(r);});
+  var gl=Object.keys(grupos).map(function(k){return grupos[k];}).sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR');});
+  h+='<h2>Liderança por gestor</h2><table><tr><th>Gestor</th><th>Resp.</th><th>Satisfação</th><th>Clareza</th><th>Se sente ouvido</th></tr>'
+    +gl.map(function(g){function m(c){return _climaFmt(_climaStats(g.resp.map(function(r){return r[c];})).media);}return '<tr><td>'+H(g.nome)+'</td><td>'+g.resp.length+'</td><td>'+m('satLid')+'</td><td>'+m('clareza')+'</td><td>'+m('ouvido')+'</td></tr>';}).join('')+'</table>';
+  gl.forEach(function(g){var lc=coms.filter(function(x){return x.gKey===g.k;});if(!lc.length)return;h+='<p style="margin:12px 0 2px;"><b>'+H(g.nome)+'</b></p>'+blocoComs(lc);});
+  h+='<p class="m" style="margin-top:24px;">Respostas sem nome e sem e-mail. Gerado pelo SCO Gente & Gestão em '+new Date().toLocaleDateString('pt-BR')+'.</p></body></html>';
+  var w=window.open('','_blank');if(!w){toast('Permita pop-ups para abrir o resumo.',false);return;}
+  w.document.write(h);w.document.close();
+}
+
 // ===== NOVAS FUNÇÕES DE FÉRIAS =====
 var _pfr_funcId='', _pfr_periodoId='', _pagar_funcId='', _pagar_periodoId='', _pagar_gozoId='';
 
@@ -8849,7 +9369,7 @@ function _devAlertasHTML(){
 // Acesso total: só os e-mails abaixo. Qualquer outro login entra no perfil "assistente".
 var PERFIL_ACESSO_TOTAL=['sarah@seuclienteoculto.com.br','rh@seuclienteoculto.com.br','bruno@seuclienteoculto.com.br'];
 var _perfilAtual='assistente'; // começa restrito até confirmar o login
-var PAGINAS_BLOQUEADAS_ASSISTENTE=['dashboard','relatorio','lancamento','historico','progressao','relatorios','importacoes','planilha','importar-enc','configuracoes'];
+var PAGINAS_BLOQUEADAS_ASSISTENTE=['dashboard','relatorio','lancamento','historico','progressao','relatorios','importacoes','planilha','importar-enc','configuracoes','clima'];
 // Ações de escrita bloqueadas para o assistente (abas "só ver" e funções só da coordenação)
 var ACOES_BLOQUEADAS_ASSISTENTE=[
   // Aba Funcionários: liberada por completo para o assistente (cadastrar, editar, ver salário, desligar, rescisão).
